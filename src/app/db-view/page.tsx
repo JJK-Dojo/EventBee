@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Database } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useFirebaseApp, useMemoFirebase } from '@/firebase';
 import type { Event } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
@@ -30,6 +30,9 @@ const statusBadges: Record<Event['status'], React.ReactNode> = {
 
 export default function DbViewPage() {
   const firestore = useFirestore();
+  const firebaseApp = useFirebaseApp();
+  const projectId = firebaseApp?.options.projectId;
+
   const eventsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'events');
@@ -49,7 +52,7 @@ export default function DbViewPage() {
                 Firestore DB View: Events
               </CardTitle>
               <CardDescription>
-                A real-time view of the documents in the `/events` collection.
+                A real-time view of the documents in the `/events` collection for project: <strong className="text-primary">{projectId || 'Loading...'}</strong>
               </CardDescription>
             </CardHeader>
             <CardContent>

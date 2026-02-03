@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/accordion';
 import { FileText, ArrowRight, Map, Share2, Workflow, Layout, Download, Target, Cpu, Database, Shield, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const FlowStep = ({ title, description }: { title: string; description: string; }) => (
     <div className="flex items-start gap-4">
@@ -40,35 +41,14 @@ const WireframeBox = ({ title, children, className }: { title: string, children:
 );
 
 export default function DocsPage() {
-  const handleDownloadClick = (format: string, sectionTitle: string) => {
-    const newWindow = window.open('', '_blank');
-    if (newWindow) {
-        newWindow.document.write(`
-            <html>
-                <head>
-                    <title>Download Document</title>
-                    <style>
-                        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f0f0f0; color: #333; }
-                        .container { text-align: center; padding: 2rem; background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-                        h1 { font-size: 1.5rem; }
-                        p { color: #666; }
-                        .badge { display: inline-block; padding: 0.25rem 0.75rem; background-color: #e0e0e0; border-radius: 1rem; font-size: 0.8rem; font-weight: bold; margin-top: 1rem; }
-                    </style>
-                </head>
-                <body>
-                    <div class="container">
-                        <h1>PDF Generation Not Available</h1>
-                        <p>Direct PDF generation is currently under development.</p>
-                        <p>To save this document, please use your browser's built-in <strong>Print to PDF</strong> functionality.</p>
-                        <div class="badge">Tip: Ctrl+P or Cmd+P</div>
-                    </div>
-                </body>
-            </html>
-        `);
-        newWindow.document.close();
-    } else {
-        alert('Please allow pop-ups for this site to see this message.');
-    }
+  const { toast } = useToast();
+
+  const handleDownloadClick = () => {
+    toast({
+      title: 'How to Save as PDF',
+      description: "Please use your browser's print function (Ctrl+P or Cmd+P) and choose 'Save as PDF' as the destination.",
+      duration: 8000,
+    });
   };
 
   return (
@@ -134,7 +114,7 @@ export default function DocsPage() {
                   </div>
                 </div>
                  <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
-                    <Button variant="outline" size="sm" onClick={() => handleDownloadClick('PDF', 'Vision & Core Concepts')}>
+                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
                 </div>
@@ -161,7 +141,7 @@ export default function DocsPage() {
                    <li><b>Deployment:</b> Hosted on <span className="font-semibold text-foreground">Firebase App Hosting</span> for seamless integration and scalability.</li>
                 </ul>
                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
-                    <Button variant="outline" size="sm" onClick={() => handleDownloadClick('PDF', 'Technical Stack')}>
+                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
                 </div>
@@ -231,7 +211,7 @@ export default function DocsPage() {
                     </Card>
                 </div>
                  <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
-                    <Button variant="outline" size="sm" onClick={() => handleDownloadClick('PDF', 'Phase 2 Ecosystem')}>
+                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
                 </div>
@@ -280,7 +260,7 @@ export default function DocsPage() {
                     </div>
                 </div>
                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
-                    <Button variant="outline" size="sm" onClick={() => handleDownloadClick('PDF', 'User Flow Charts')}>
+                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
                 </div>
@@ -313,7 +293,7 @@ export default function DocsPage() {
                     </ul>
                   </div>
                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
-                    <Button variant="outline" size="sm" onClick={() => handleDownloadClick('PDF', 'Database & Security')}>
+                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
                 </div>

@@ -115,11 +115,20 @@ View more details here: ${window.location.href}
       const whatsappLink = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(
         text
       )}`;
-      window.open(whatsappLink, '_blank');
-      toast({
-        title: 'Opening WhatsApp',
-        description: 'A new tab will open to share the event details.',
-      });
+      const newTab = window.open(whatsappLink, '_blank');
+      if (newTab) {
+        newTab.focus();
+        toast({
+          title: 'Opening WhatsApp',
+          description: 'A new tab will open to share the event details.',
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Popup Blocked',
+          description: 'Please allow popups for this site to share via WhatsApp.',
+        });
+      }
     }
 
     setIsShareDialogOpen(false);

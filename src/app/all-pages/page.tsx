@@ -116,6 +116,12 @@ export const allAppPages = [
     fields: ['Task', 'Assignee', 'Status', 'Due Date']
   },
   { 
+    href: '/test-cases', 
+    title: 'Test Cases', 
+    description: 'A list of test cases for portal functionality with an option to download.',
+    fields: ['Feature', 'Test Case', 'Steps', 'Expected Result', 'Status', 'Actions']
+  },
+  { 
     href: '/test-ui', 
     title: 'UI Showcase', 
     description: 'A utility page for previewing UI components.',

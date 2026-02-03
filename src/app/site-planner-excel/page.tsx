@@ -179,8 +179,8 @@ export default function SitePlannerExcelPage() {
                     <TableHead>Assignee</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Due Date</TableHead>
-                    <TableHead>Export</TableHead>
-                    <TableHead className="w-[50px] text-right">Actions</TableHead>
+                    <TableHead className="print:hidden">Export</TableHead>
+                    <TableHead className="w-[50px] text-right print:hidden">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -221,7 +221,7 @@ export default function SitePlannerExcelPage() {
                             className="border-none bg-transparent p-0 focus-visible:ring-0"
                          />
                       </TableCell>
-                       <TableCell>
+                       <TableCell className="print:hidden">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon">
@@ -229,7 +229,7 @@ export default function SitePlannerExcelPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem onClick={() => toast({ title: 'Coming Soon', description: 'PDF export is not yet available.'})}>
+                            <DropdownMenuItem onClick={() => window.print()}>
                               Export as PDF
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => toast({ title: 'Coming Soon', description: 'DOC export is not yet available.'})}>
@@ -241,7 +241,7 @@ export default function SitePlannerExcelPage() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                        </TableCell>
-                       <TableCell className="text-right">
+                       <TableCell className="text-right print:hidden">
                          <Button variant="ghost" size="icon" onClick={() => handleDeleteRow(activity.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                          </Button>
@@ -251,7 +251,7 @@ export default function SitePlannerExcelPage() {
                 </TableBody>
               </Table>
             </CardContent>
-            <CardFooter className="justify-between border-t pt-6">
+            <CardFooter className="justify-between border-t pt-6 print:hidden">
                 <Button variant="outline" onClick={handleExport}>
                     <Download className="mr-2 h-4 w-4" />
                     Download as CSV

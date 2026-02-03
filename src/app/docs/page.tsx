@@ -41,14 +41,8 @@ const WireframeBox = ({ title, children, className }: { title: string, children:
 );
 
 export default function DocsPage() {
-  const { toast } = useToast();
-
   const handleDownloadClick = () => {
-    toast({
-      title: 'How to Save as PDF',
-      description: "Please use your browser's print function (Ctrl+P or Cmd+P) and choose 'Save as PDF' as the destination.",
-      duration: 8000,
-    });
+    window.print();
   };
 
   return (
@@ -66,7 +60,7 @@ export default function DocsPage() {
             </p>
           </div>
 
-          <Accordion type="multiple" defaultValue={['vision', 'tech-stack']} className="w-full">
+          <Accordion type="multiple" defaultValue={['vision', 'tech-stack', 'phase2', 'user-flow', 'db-security', 'sitemap', 'wireframes']} className="w-full">
             
             <AccordionItem value="vision">
               <AccordionTrigger className="text-xl font-bold font-headline">
@@ -113,7 +107,7 @@ export default function DocsPage() {
                       </Card>
                   </div>
                 </div>
-                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
+                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
                     <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
@@ -140,7 +134,7 @@ export default function DocsPage() {
                   <li><b>Generative AI:</b> <span className="font-semibold text-foreground">Genkit</span> (with Google's Gemini models) powers AI features like extracting event details from uploaded images.</li>
                    <li><b>Deployment:</b> Hosted on <span className="font-semibold text-foreground">Firebase App Hosting</span> for seamless integration and scalability.</li>
                 </ul>
-                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
+                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
                     <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
@@ -210,7 +204,7 @@ export default function DocsPage() {
                       </CardContent>
                     </Card>
                 </div>
-                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
+                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
                     <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
@@ -259,7 +253,7 @@ export default function DocsPage() {
                         </div>
                     </div>
                 </div>
-                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
+                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
                     <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>
@@ -292,7 +286,7 @@ export default function DocsPage() {
                         <li><b className="text-foreground">No `get()` in Rules:</b> The `userId` is denormalized and stored on each event to avoid slow and costly `get()` calls within security rules, making them faster and more secure.</li>
                     </ul>
                   </div>
-                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
+                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
                     <Button variant="outline" size="sm" onClick={handleDownloadClick}>
                         <Download className="mr-2 h-4 w-4" /> Download as PDF
                     </Button>

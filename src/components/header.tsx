@@ -14,7 +14,7 @@ export default function Header({ showNavButtons = true }: { showNavButtons?: boo
   const logoHref = '/';
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-card shadow-sm">
+    <header className="sticky top-0 z-50 w-full border-b bg-card shadow-sm print:hidden">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link href={logoHref}>
           <Logo />

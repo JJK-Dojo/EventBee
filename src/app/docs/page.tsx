@@ -41,8 +41,17 @@ const WireframeBox = ({ title, children, className }: { title: string, children:
 );
 
 export default function DocsPage() {
+  const { toast } = useToast();
+
   const handleDownloadClick = () => {
-    window.print();
+    toast({
+      title: 'Opening Print Dialog',
+      description: "To save as a PDF, select 'Save as PDF' as your printer destination.",
+    });
+    // A slight delay to allow the toast to appear before the blocking print dialog
+    setTimeout(() => {
+      window.print();
+    }, 500);
   };
 
   return (
@@ -51,13 +60,22 @@ export default function DocsPage() {
       <main className="flex-1">
         <div className="container mx-auto max-w-5xl px-4 py-8">
           <div className="mb-8">
-            <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl font-headline flex items-center gap-2">
-              <FileText className="h-8 w-8 text-primary" />
-              EventBee Ecosystem Document
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              A comprehensive overview of the EventBee platform, its architecture, and its core concepts.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl font-headline flex items-center gap-2">
+                    <FileText className="h-8 w-8 text-primary" />
+                    EventBee Ecosystem Document
+                    </h1>
+                    <p className="text-lg text-muted-foreground">
+                    A comprehensive overview of the EventBee platform, its architecture, and its core concepts.
+                    </p>
+                </div>
+                <div className="print:hidden">
+                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
+                        <Download className="mr-2 h-4 w-4" /> Print to PDF
+                    </Button>
+                </div>
+            </div>
           </div>
 
           <Accordion type="multiple" defaultValue={['vision', 'tech-stack', 'phase2', 'user-flow', 'db-security', 'sitemap', 'wireframes']} className="w-full">
@@ -65,7 +83,7 @@ export default function DocsPage() {
             <AccordionItem value="vision">
               <AccordionTrigger className="text-xl font-bold font-headline">
                 <div className="flex items-center gap-2">
-                    <Target className="h-6 w-6 text-primary/80"/> Vision & Core Concepts
+                    <Target className="h-6 w-6 text-primary/80"/> Vision &amp; Core Concepts
                 </div>
               </AccordionTrigger>
               <AccordionContent className="p-4 space-y-4">
@@ -107,11 +125,6 @@ export default function DocsPage() {
                       </Card>
                   </div>
                 </div>
-                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
-                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
-                        <Download className="mr-2 h-4 w-4" /> Download as PDF
-                    </Button>
-                </div>
               </AccordionContent>
             </AccordionItem>
 
@@ -125,7 +138,7 @@ export default function DocsPage() {
                 <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
                   <li><b>Frontend Framework:</b> <span className="font-semibold text-foreground">Next.js (React)</span> with the App Router for server-centric rendering and performance.</li>
                   <li><b>Styling:</b> <span className="font-semibold text-foreground">Tailwind CSS</span> for utility-first styling, with <span className="font-semibold text-foreground">ShadCN UI</span> for pre-built, accessible components.</li>
-                  <li><b>Backend & Database:</b> <span className="font-semibold text-foreground">Firebase</span> is used for all backend services.
+                  <li><b>Backend &amp; Database:</b> <span className="font-semibold text-foreground">Firebase</span> is used for all backend services.
                     <ul className="list-['-_'] space-y-1 pl-5 mt-1">
                       <li><b>Authentication:</b> Manages user sign-up and login (Email/Password, Google).</li>
                       <li><b>Firestore:</b> A NoSQL database for storing all user and event data.</li>
@@ -134,11 +147,6 @@ export default function DocsPage() {
                   <li><b>Generative AI:</b> <span className="font-semibold text-foreground">Genkit</span> (with Google's Gemini models) powers AI features like extracting event details from uploaded images.</li>
                    <li><b>Deployment:</b> Hosted on <span className="font-semibold text-foreground">Firebase App Hosting</span> for seamless integration and scalability.</li>
                 </ul>
-                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
-                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
-                        <Download className="mr-2 h-4 w-4" /> Download as PDF
-                    </Button>
-                </div>
               </AccordionContent>
             </AccordionItem>
             
@@ -155,7 +163,7 @@ export default function DocsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Card className="bg-muted/30">
                       <CardHeader>
-                        <CardTitle className="text-lg">Ticketing, Sponsors & Monetization</CardTitle>
+                        <CardTitle className="text-lg">Ticketing, Sponsors &amp; Monetization</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <ul className="list-disc pl-5 text-sm space-y-1">
@@ -168,11 +176,11 @@ export default function DocsPage() {
                     </Card>
                      <Card className="bg-muted/30">
                       <CardHeader>
-                        <CardTitle className="text-lg">Community & Social Features</CardTitle>
+                        <CardTitle className="text-lg">Community &amp; Social Features</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <ul className="list-disc pl-5 text-sm space-y-1">
-                          <li><b>Event Reviews & Ratings:</b> Let users rate and review events they've attended.</li>
+                          <li><b>Event Reviews &amp; Ratings:</b> Let users rate and review events they've attended.</li>
                           <li><b>Commenting System:</b> Allow discussion on event pages.</li>
                           <li><b>"I'm Going" Feature:</b> Let users see which of their friends are attending an event.</li>
                           <li><b>User Groups:</b> Enable users to create groups based on interests (e.g., "Pune Board Gamers").</li>
@@ -193,21 +201,16 @@ export default function DocsPage() {
                     </Card>
                      <Card className="bg-muted/30">
                       <CardHeader>
-                        <CardTitle className="text-lg">Gamification & Engagement</CardTitle>
+                        <CardTitle className="text-lg">Gamification &amp; Engagement</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <ul className="list-disc pl-5 text-sm space-y-1">
                           <li><b>Expand Points System:</b> Award points for creating events, writing reviews, and attending events (via check-in).</li>
                           <li><b>Leaderboards:</b> Feature top organizers and most active "EventBees" in each city.</li>
-                          <li><b>Badges & Achievements:</b> Unlock digital badges for milestones (e.g., "First Event," "Social Butterfly," "Super Host").</li>
+                          <li><b>Badges &amp; Achievements:</b> Unlock digital badges for milestones (e.g., "First Event," "Social Butterfly," "Super Host").</li>
                         </ul>
                       </CardContent>
                     </Card>
-                </div>
-                 <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
-                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
-                        <Download className="mr-2 h-4 w-4" /> Download as PDF
-                    </Button>
                 </div>
               </AccordionContent>
             </AccordionItem>
@@ -215,13 +218,13 @@ export default function DocsPage() {
             <AccordionItem value="user-flow">
               <AccordionTrigger className="text-xl font-bold font-headline">
                  <div className="flex items-center gap-2">
-                    <Workflow className="h-6 w-6 text-primary/80"/> User Flows & Roles
+                    <Workflow className="h-6 w-6 text-primary/80"/> User Flows &amp; Roles
                 </div>
               </AccordionTrigger>
               <AccordionContent className="p-4">
                 <div className="space-y-8">
                     <div>
-                        <h3 className="font-semibold text-lg mb-3">User Roles & Permissions</h3>
+                        <h3 className="font-semibold text-lg mb-3">User Roles &amp; Permissions</h3>
                         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                             <li><b>Guest (Unauthenticated)</b>: Can view the landing page and event detail pages. Must log in or sign up to interact further.</li>
                             <li><b>User (Authenticated)</b>: Can create, edit, and manage their own events. Can access their dashboard and profile.</li>
@@ -230,14 +233,14 @@ export default function DocsPage() {
                     </div>
                     <Separator/>
                     <div>
-                        <h3 className="font-semibold text-lg mb-3">Core Flow: Event Creation & Moderation</h3>
+                        <h3 className="font-semibold text-lg mb-3">Core Flow: Event Creation &amp; Moderation</h3>
                         <div className="space-y-4">
                             <FlowStep title="Sign Up / Log In" description="User creates an account or logs in." />
                             <FlowStep title="Navigate to Create Event" description="User clicks the 'Create Event' button in the header." />
                             <FlowStep title="Fill Form" description="User provides event details like title, date, location, and uploads an image." />
                             <FlowStep title="Save Event" description="User saves the event. If visibility is 'Public', status becomes 'pending'; if 'Private', status is 'draft'." />
                             <FlowStep title="Admin Review" description="If 'pending', an admin views the event in the '/admin' panel." />
-                            <FlowStep title="Approval / Denial" description="Admin approves (status -> 'published') or denies (status -> 'denied') the event." />
+                            <FlowStep title="Approval / Denial" description="Admin approves (status -&gt; 'published') or denies (status -&gt; 'denied') the event." />
                             <FlowStep title="Event is Live" description="If approved, the event appears on the 'Find Events' page and landing page." />
                              <FlowStep title="User Revision" description="If denied, the user can edit and resubmit their event from their profile page." />
                         </div>
@@ -253,18 +256,13 @@ export default function DocsPage() {
                         </div>
                     </div>
                 </div>
-                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
-                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
-                        <Download className="mr-2 h-4 w-4" /> Download as PDF
-                    </Button>
-                </div>
               </AccordionContent>
             </AccordionItem>
 
              <AccordionItem value="db-security">
               <AccordionTrigger className="text-xl font-bold font-headline">
                 <div className="flex items-center gap-2">
-                    <Database className="h-6 w-6 text-primary/80"/> Database & Security
+                    <Database className="h-6 w-6 text-primary/80"/> Database &amp; Security
                 </div>
               </AccordionTrigger>
               <AccordionContent className="p-4 space-y-4">
@@ -286,11 +284,6 @@ export default function DocsPage() {
                         <li><b className="text-foreground">No `get()` in Rules:</b> The `userId` is denormalized and stored on each event to avoid slow and costly `get()` calls within security rules, making them faster and more secure.</li>
                     </ul>
                   </div>
-                <div className="mt-6 flex flex-wrap gap-2 border-t pt-4 print:hidden">
-                    <Button variant="outline" size="sm" onClick={handleDownloadClick}>
-                        <Download className="mr-2 h-4 w-4" /> Download as PDF
-                    </Button>
-                </div>
               </AccordionContent>
             </AccordionItem>
             
@@ -373,15 +366,15 @@ export default function DocsPage() {
                                 </WireframeBox>
                             </div>
                              <div className="space-y-4">
-                                <WireframeBox title="Date & Time Picker" >
+                                <WireframeBox title="Date &amp; Time Picker" >
                                     <p className="text-center text-sm">[Calendar Popover] [Time Inputs]</p>
                                 </WireframeBox>
                                  <WireframeBox title="Location Fields">
-                                     <p className="text-center text-sm">[State -> District -> Pincode Inputs]</p>
+                                     <p className="text-center text-sm">[State -&gt; District -&gt; Pincode Inputs]</p>
                                 </WireframeBox>
                             </div>
                         </div>
-                        <WireframeBox title="Image Upload & AI Extraction">
+                        <WireframeBox title="Image Upload &amp; AI Extraction">
                             <p className="text-center text-sm">[Image Dropzone] [AI Extraction Button]</p>
                         </WireframeBox>
                          <WireframeBox title="Submit Button">
@@ -397,3 +390,5 @@ export default function DocsPage() {
     </div>
   );
 }
+
+    

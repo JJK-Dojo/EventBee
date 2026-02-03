@@ -34,7 +34,7 @@ interface FirebaseClientProviderProps {
 
 export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
   // Check for placeholder config directly. This check is cheap and doesn't need useMemo.
-  const isConfigured = !(!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE_YOUR_'));
+  const isConfigured = !!firebaseConfig && !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('PASTE_YOUR_');
 
   const firebaseServices = useMemo(() => {
     if (!isConfigured) return null;

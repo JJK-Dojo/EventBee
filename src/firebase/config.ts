@@ -1,39 +1,21 @@
-// -----------------------------------------------------------------------------
-// IMPORTANT: ACTION REQUIRED
-// -----------------------------------------------------------------------------
-// This file is missing your Firebase project's configuration.
-// Without it, your application will not be able to connect to Firebase.
-//
-// Please follow these steps to fix this:
-//
-// 1. Go to your Firebase project settings:
-//    https://console.firebase.google.com/project/studio-5253197355/settings/general/
-//
-// 2. In the "Your apps" card, find your web app.
-//
-// 3. Click the "Config" option to view the `firebaseConfig` object.
-//
-// 4. Copy the entire object and paste it below, replacing the placeholder.
-// -----------------------------------------------------------------------------
+// This configuration object is used to connect your application to your Firebase project.
+// You should have pasted your actual Firebase project configuration here.
+// Make sure all the values are correct and that this object is exported.
 
 export const firebaseConfig = {
-  // V V V V V V  PASTE YOUR CONFIG OBJECT HERE  V V V V V V
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE",
-  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
-  storageBucket: "PASTE_YOUR_STORAGE_BUCKET_HERE",
-  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID_HERE",
-  appId: "PASTE_YOUR_APP_ID_HERE"
-  // ^ ^ ^ ^ ^ ^  PASTE YOUR CONFIG OBJECT HERE  ^ ^ ^ ^ ^ ^
+  apiKey: "AIzaSyDkRV_gPS-IUwY71TojtJTqwmvaMv1HEUA",
+  authDomain: "studio-5253197355-71bc8.firebaseapp.com",
+  projectId: "studio-5253197355-71bc8",
+  storageBucket: "studio-5253197355-71bc8.firebasestorage.app",
+  messagingSenderId: "298250470686",
+  appId: "1:298250470686:web:e99a181b8e1e1518d1750f"
 };
 
-// Example of what a completed config should look like:
-//
-// export const firebaseConfig = {
-//   apiKey: "AIzaSyB...Y71TojtJTqwmvaMv1HEUA",
-//   authDomain: "my-cool-project.firebaseapp.com",
-//   projectId: "my-cool-project",
-//   storageBucket: "my-cool-project.appspot.com",
-//   messagingSenderId: "123456789012",
-//   appId: "1:123456789012:web:a1b2c3d4e5f6a7b8c9d0e1"
-// };
+// If you are still seeing configuration errors, follow these steps:
+// 1. Go to your Firebase project console: https://console.firebase.google.com/
+// 2. Select your project (studio-5253197355-71bc8).
+// 3. In the project settings (gear icon), under "Your apps", find your web app.
+// 4. In the "Firebase SDK snippet" section, select "Config".
+// 5. Copy the entire 'const firebaseConfig = { ... };' object.
+// 6. Paste it into this file, making sure it includes the `export` keyword like so:
+//    export const firebaseConfig = { ... };

@@ -1,4 +1,3 @@
-
 'use client';
 import {
   DropdownMenu,
@@ -10,7 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen } from 'lucide-react';
+import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen, Share2, List } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { useSignOut } from '@/firebase/auth/hooks';
 import Link from 'next/link';
@@ -92,6 +91,9 @@ export function UserMenu({ user }: { user: User | null }) {
          <DropdownMenuItem asChild>
              <Link href="/create-event"><PlusCircle className="mr-2 h-4 w-4" />Create Event</Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+            <Link href="/share"><Share2 className="mr-2 h-4 w-4" />Share App</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
          <DropdownMenuLabel>Admin & Dev</DropdownMenuLabel>
         {isAdmin && (
@@ -119,6 +121,9 @@ export function UserMenu({ user }: { user: User | null }) {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
             <Link href="/docs"><BookOpen className="mr-2 h-4 w-4" />Docs</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+            <Link href="/all-pages"><List className="mr-2 h-4 w-4" />All Pages</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
             <Link href="/test-ai"><FlaskConical className="mr-2 h-4 w-4" />Test AI</Link>

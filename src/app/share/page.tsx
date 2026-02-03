@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import QRCode from 'react-qr-code';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,12 +20,8 @@ import Link from 'next/link';
 
 export default function SharePage() {
   const { toast } = useToast();
-  const [url, setUrl] = useState('');
-
-  useEffect(() => {
-    // Set the URL to the application's origin when the component mounts on the client.
-    setUrl(window.location.origin);
-  }, []);
+  // The URL is now hardcoded to your permanent Firebase Hosting URL.
+  const url = 'https://studio-5253197355.web.app';
 
   const handleCopy = () => {
     if (!url) return;

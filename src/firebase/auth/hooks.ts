@@ -5,7 +5,7 @@ import { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   updateProfile,
@@ -69,47 +69,16 @@ export function useSignInWithEmailAndPassword() {
 
 export function useSignInWithGoogle() {
     const auth = useAuth();
-    const firestore = useFirestore();
     const [error, setError] = useState<string | null>(null);
 
     const signInWithGoogle = async () => {
         try {
             const provider = new GoogleAuthProvider();
-            const result = await signInWithPopup(auth, provider);
-            const user = result.user;
-
-            const userDocRef = doc(firestore, 'users', user.uid);
-            const userDoc = await getDoc(userDocRef);
-
-            if (!userDoc.exists()) {
-              // If the user is new, create their profile with a default 'basic' role
-              await setDoc(userDocRef, {
-                  id: user.uid,
-                  uid: user.uid,
-                  email: user.email,
-                  displayName: user.displayName,
-                  photoURL: user.photoURL,
-                  createdAt: new Date().toISOString(),
-                  role: 'basic',
-              });
-            } else {
-              // If user exists, just update their info but do not touch the role
-              await setDoc(userDocRef, {
-                id: user.uid,
-                uid: user.uid,
-                email: user.email,
-                displayName: user.displayName,
-                photoURL: user.photoURL,
-              }, { merge: true });
-            }
-
-            setError(null);
-            return true;
+            // This will redirect the user. Profile creation is now handled
+            // by the onAuthStateChanged listener in FirebaseProvider.
+            await signInWithRedirect(auth, provider);
+            return true; // Indicate that the process has started
         } catch (e: any) {
-            // Don't show an error if the user closes the popup.
-            if (e.code === 'auth/popup-closed-by-user') {
-                return false;
-            }
             setError(e.message);
             return false;
         }

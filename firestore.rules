@@ -144,12 +144,7 @@ service cloud.firestore {
        * Access is hierarchical: a user must own the parent user document to access this subcollection.
        */
       match /sentEmails/{emailId} {
-        // A user can read and list their own sent emails.
-        allow read: if request.auth.uid == userId;
-        
-        // A user can write to their sentEmails subcollection if they are the owner
-        // and the senderId in the document matches their own UID. This prevents spoofing.
-        allow write: if request.auth.uid == userId && request.resource.data.senderId == userId;
+        allow read, write: if isOwner(userId);
       }
     }
 

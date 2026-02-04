@@ -146,17 +146,14 @@ export default function EffortTrackerPage() {
 
   useEffect(() => {
     setHasMounted(true);
-    // getInitialData is now called inside useMemo for filteredEfforts initially
   }, []);
   
-  // This will only run on the client side, preventing hydration errors
   useEffect(() => {
       if (hasMounted) {
           setEfforts(getInitialData());
       }
   }, [hasMounted]);
 
-  // Timer effect
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     if (isRecording && startTime) {
@@ -199,7 +196,7 @@ export default function EffortTrackerPage() {
       feature: currentFeature,
       notes: currentNotes,
     };
-    setEfforts(prev => [newEffort, ...prev]);
+    setEfforts(prev => [newEffort, ...prev].sort((a, b) => b.startTime.getTime() - a.startTime.getTime()));
     setIsRecording(false);
     setStartTime(null);
     setCurrentFeature('');
@@ -213,7 +210,7 @@ export default function EffortTrackerPage() {
     const weekStart = new Date(today).setDate(new Date(today).getDate() - new Date(today).getDay());
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
 
-    const filtered = efforts.filter(effort => {
+    return efforts.filter(effort => {
       const effortTime = effort.startTime.getTime();
       const dateCondition =
         dateFilter === 'all' ? true :
@@ -226,11 +223,6 @@ export default function EffortTrackerPage() {
       
       return dateCondition && featureCondition;
     });
-
-    // Sort by startTime in descending order (latest first)
-    filtered.sort((a, b) => b.startTime.getTime() - a.startTime.getTime());
-
-    return filtered;
   }, [efforts, dateFilter, featureFilter]);
   
   const handleOpenDialog = (effort?: Effort) => {
@@ -263,11 +255,11 @@ export default function EffortTrackerPage() {
     }
     
     if (isEditMode && currentEffort.id) {
-        setEfforts(efforts.map(e => e.id === currentEffort.id ? {...currentEffort, duration} as Effort : e));
+        setEfforts(efforts.map(e => e.id === currentEffort.id ? {...currentEffort, duration} as Effort : e).sort((a,b) => b.startTime.getTime() - a.startTime.getTime()));
         toast({ title: 'Effort Updated' });
     } else {
         const newId = efforts.length > 0 ? Math.max(...efforts.map(e => e.id)) + 1 : 1;
-        setEfforts([{ ...currentEffort, id: newId, duration } as Effort, ...efforts]);
+        setEfforts([{ ...currentEffort, id: newId, duration } as Effort, ...efforts].sort((a,b) => b.startTime.getTime() - a.startTime.getTime()));
         toast({ title: 'Effort Added' });
     }
     setIsDialogOpen(false);
@@ -329,7 +321,7 @@ export default function EffortTrackerPage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background print:bg-white">
+    <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
       <main className="flex-1" id="page-content">
         <div className="container mx-auto max-w-7xl px-4 py-8">
@@ -344,7 +336,6 @@ export default function EffortTrackerPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left Column: Timer & Summary */}
             <div className="lg:col-span-1 space-y-8">
                 <Card className="print:hidden">
                     <CardHeader>
@@ -403,7 +394,6 @@ export default function EffortTrackerPage() {
                 </Card>
             </div>
 
-            {/* Right Column: Effort Log */}
             <div className="lg:col-span-2">
                  <Card>
                     <CardHeader>
@@ -432,7 +422,7 @@ export default function EffortTrackerPage() {
                                 <TableHead className="w-[180px]">Date (IST)</TableHead>
                                 <TableHead>Feature</TableHead>
                                 <TableHead>Duration</TableHead>
-                                <TableHead className="hidden md:table-cell">Notes</TableHead>
+                                <TableHead className="hidden print:table-cell">Notes</TableHead>
                                 <TableHead className="text-right print:hidden">Actions</TableHead>
                             </TableRow>
                             </TableHeader>
@@ -442,7 +432,7 @@ export default function EffortTrackerPage() {
                                     <TableCell className="font-mono text-xs">{formatDateInIST(e.startTime)}</TableCell>
                                     <TableCell className="font-medium">{e.feature}</TableCell>
                                     <TableCell>{formatDistanceStrict(new Date(0), new Date(e.duration * 1000))}</TableCell>
-                                    <TableCell className="hidden md:table-cell text-xs text-muted-foreground truncate max-w-xs">{e.notes}</TableCell>
+                                    <TableCell className="hidden print:table-cell text-xs text-muted-foreground truncate max-w-xs">{e.notes}</TableCell>
                                     <TableCell className="text-right print:hidden">
                                         <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(e)}><Pencil className="h-4 w-4"/></Button>
                                         <Button variant="ghost" size="icon" onClick={() => handleDelete(e.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
@@ -459,7 +449,6 @@ export default function EffortTrackerPage() {
         </div>
       </main>
       
-      {/* Dialog for Add/Edit */}
        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent>
               <DialogHeader>
@@ -499,25 +488,14 @@ export default function EffortTrackerPage() {
       
       <style jsx global>{`
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #page-content,
-          #page-content * {
-            visibility: visible;
-          }
-          #page-content {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
           .print\\:hidden {
             display: none !important;
+          }
+          .print\\:table-cell {
+            display: table-cell !important;
           }
         }
       `}</style>
     </div>
   );
 }
-

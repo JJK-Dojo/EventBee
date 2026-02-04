@@ -86,19 +86,19 @@ const filterOptions = [
 const getInitialData = (): Effort[] => {
     const now = new Date();
     const data: Effort[] = [];
-    for (let i = 60; i > 0; i--) {
+    for (let i = 180; i > 0; i--) {
         const date = new Date();
         date.setDate(now.getDate() - i);
         const startTime = new Date(date.setHours(9, Math.floor(Math.random() * 60), 0, 0));
         const duration = (Math.floor(Math.random() * 5) + 1) * 3600 + Math.floor(Math.random() * 3600); // 1-6 hours
         const endTime = new Date(startTime.getTime() + duration * 1000);
         data.push({
-            id: 61 - i,
+            id: 181 - i,
             startTime,
             endTime,
             duration,
             feature: featureOptions[Math.floor(Math.random() * featureOptions.length)].value,
-            notes: `Worked on implementing core feature logic and fixing bugs. Day ${61 - i}.`
+            notes: `Worked on implementing core feature logic and fixing bugs. Day ${181 - i}.`
         });
     }
     return data;

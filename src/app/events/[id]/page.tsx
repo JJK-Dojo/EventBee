@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ import {
   LoaderCircle,
   MessageSquare,
   Edit,
+  Mail,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,13 +25,24 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Event } from '@/lib/types';
-import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import {
+  useDoc,
+  useFirestore,
+  useMemoFirebase,
+  useUser,
+  errorEmitter,
+  FirestorePermissionError,
+} from '@/firebase';
+import {
+  doc,
+  collection,
+  addDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function EventDetailPage() {
@@ -43,6 +55,9 @@ export default function EventDetailPage() {
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [recipient, setRecipient] = useState('');
 
+  const [isEmailShareDialogOpen, setIsEmailShareDialogOpen] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
+
   const eventDocRef = useMemoFirebase(() => {
     if (!firestore || !id) return null;
     return doc(firestore, 'events', id);
@@ -52,10 +67,58 @@ export default function EventDetailPage() {
 
   const isOwner = user && event && user.uid === event.organizer.id;
 
+  useEffect(() => {
+    if (isEmailShareDialogOpen && user?.email) {
+      setRecipientEmail(user.email);
+    }
+  }, [user, isEmailShareDialogOpen]);
+
   const handleShareClick = () => {
     if (!event) return;
     setRecipient(''); // Clear previous recipient
     setIsShareDialogOpen(true);
+  };
+
+  const handleConfirmEmailShare = () => {
+    if (!event || !user || !firestore || !recipientEmail) {
+      toast({
+        variant: 'destructive',
+        title: 'Missing Information',
+        description:
+          'Could not send the invite. Please ensure you are logged in and have provided a valid email.',
+      });
+      return;
+    }
+
+    const sentEmailsRef = collection(firestore, 'users', user.uid, 'sentEmails');
+
+    const newEmailPayload = {
+      eventId: event.id,
+      eventTitle: event.title,
+      recipientEmail: recipientEmail,
+      sentAt: serverTimestamp(),
+      senderId: user.uid,
+    };
+
+    addDoc(sentEmailsRef, newEmailPayload)
+      .then(() => {
+        toast({
+          title: 'Invite Sent!',
+          description: `An invitation for "${event.title}" has been logged for ${recipientEmail}.`,
+        });
+        // This does not actually send an email, only logs the intent.
+      })
+      .catch((serverError) => {
+        const contextualError = new FirestorePermissionError({
+          path: sentEmailsRef.path,
+          operation: 'create',
+          requestResourceData: newEmailPayload,
+        });
+        errorEmitter.emit('permission-error', contextualError);
+      });
+
+    setIsEmailShareDialogOpen(false);
+    setRecipientEmail(''); // Reset for next time
   };
 
   const handleConfirmShare = () => {
@@ -134,32 +197,21 @@ View more details here: ${window.location.href}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <div className="flex items-start justify-between gap-4 mb-4">
-                  <h1 className="font-headline text-3xl font-bold tracking-tight md:text-4xl">
-                      {event.title}
-                  </h1>
-                  {isOwner && (
-                      <Link href={`/create-event?edit=${event.id}`} passHref>
-                          <Button variant="outline">
-                              <Edit className="mr-2 h-4 w-4" />
-                              Edit Event
-                          </Button>
-                      </Link>
-                  )}
+                <h1 className="font-headline text-3xl font-bold tracking-tight md:text-4xl">
+                  {event.title}
+                </h1>
+                {isOwner && (
+                  <Link href={`/create-event?edit=${event.id}`} passHref>
+                    <Button variant="outline">
+                      <Edit className="mr-2 h-4 w-4" />
+                      Edit Event
+                    </Button>
+                  </Link>
+                )}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
                   <Dialog>
-                    <DialogTrigger asChild>
-                      <div className="relative h-80 w-full cursor-pointer overflow-hidden rounded-lg shadow-lg md:h-[450px]">
-                        <Image
-                          src={event.imageUrl}
-                          alt={event.title}
-                          fill
-                          className="object-cover transition-transform duration-300 hover:scale-105"
-                          data-ai-hint={event.imageHint}
-                        />
-                      </div>
-                    </DialogTrigger>
                     <DialogContent className="max-w-4xl p-0">
                       <div className="relative h-[80vh] w-full">
                         <Image
@@ -184,49 +236,60 @@ View more details here: ${window.location.href}
                 <CardContent className="p-6">
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 text-sm">
                     <div className="space-y-4">
-                        <div className="flex items-start">
+                      <div className="flex items-start">
                         <CalendarDays className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
                         <div>
-                            <p className="font-semibold">Date</p>
-                            <p className="text-muted-foreground">
+                          <p className="font-semibold">Date</p>
+                          <p className="text-muted-foreground">
                             {event.date &&
-                                format(event.date, 'EEEE, MMMM d, yyyy')}
-                            </p>
+                              format(event.date, 'EEEE, MMMM d, yyyy')}
+                          </p>
                         </div>
-                        </div>
-                        <div className="flex items-start">
+                      </div>
+                      <div className="flex items-start">
                         <Clock className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
                         <div>
-                            <p className="font-semibold">Time</p>
-                            <p className="text-muted-foreground">
+                          <p className="font-semibold">Time</p>
+                          <p className="text-muted-foreground">
                             {event.date && format(event.date, 'h:mm a')}
-                            </p>
+                          </p>
                         </div>
-                        </div>
-                        <div className="flex items-start">
+                      </div>
+                      <div className="flex items-start">
                         <MapPin className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
                         <div>
-                            <p className="font-semibold">Location</p>
-                            <p className="text-muted-foreground">{event.location}</p>
+                          <p className="font-semibold">Location</p>
+                          <p className="text-muted-foreground">
+                            {event.location}
+                          </p>
                         </div>
-                        </div>
+                      </div>
                     </div>
                     <div className="space-y-4">
-                        <div className="aspect-video w-full">
-                            <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                                Map Placeholder
-                            </div>
+                      <div className="aspect-video w-full">
+                        <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          Map Placeholder
                         </div>
-                        <Button size="lg" className="w-full">
-                            <Navigation className="mr-2 h-5 w-5" />
-                            Get Directions
-                        </Button>
+                      </div>
+                      <Button size="lg" className="w-full">
+                        <Navigation className="mr-2 h-5 w-5" />
+                        Get Directions
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
               <div className="grid grid-cols-1 gap-2">
+                <Button
+                  size="lg"
+                  className="w-full"
+                  variant="outline"
+                  onClick={() => setIsEmailShareDialogOpen(true)}
+                >
+                  <Mail className="mr-2 h-5 w-5" />
+                  Share on Email
+                </Button>
                 <Button
                   size="lg"
                   className="w-full"
@@ -245,30 +308,24 @@ View more details here: ${window.location.href}
       <Dialog open={isShareDialogOpen} onOpenChange={setIsShareDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              Share via WhatsApp
-            </DialogTitle>
+            <DialogTitle>Share via WhatsApp</DialogTitle>
             <DialogDescription>
               Enter the phone number you want to send this event to.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="recipient">
-                Phone Number
-              </Label>
+              <Label htmlFor="recipient">Phone Number</Label>
               <Input
                 id="recipient"
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
-                placeholder={
-                  '+919876543210'
-                }
+                placeholder={'+919876543210'}
                 type={'tel'}
               />
-               <p className="text-xs text-muted-foreground mt-2">
-                 Include the country code (e.g., +91 for India).
-                </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Include the country code (e.g., +91 for India).
+              </p>
             </div>
           </div>
           <DialogFooter>
@@ -279,6 +336,42 @@ View more details here: ${window.location.href}
               Cancel
             </Button>
             <Button onClick={handleConfirmShare}>Send</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isEmailShareDialogOpen}
+        onOpenChange={setIsEmailShareDialogOpen}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Share Event via Email</DialogTitle>
+            <DialogDescription>
+              Enter the recipient's email address below. A record of this will be
+              saved to your "Sent Invites" page.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="recipient-email">Recipient's Email</Label>
+              <Input
+                id="recipient-email"
+                value={recipientEmail}
+                onChange={(e) => setRecipientEmail(e.target.value)}
+                placeholder="name@example.com"
+                type={'email'}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsEmailShareDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmEmailShare}>Send Invite</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

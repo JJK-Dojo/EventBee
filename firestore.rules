@@ -140,13 +140,18 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
 
       /**
-       * @description Manages sent email logs for a user. A user can only access their own sent emails.
-       * This rule is nested to ensure it's evaluated in the context of the parent user.
-       * `allow read` grants both `get` and `list` permissions.
-       * `allow write` grants `create`, `update`, and `delete`.
+       * @description Manages sent email logs for a user.
        */
       match /sentEmails/{emailId} {
-        allow read, write: if isOwner(userId);
+        // A user can only read their own sent emails.
+        allow read: if isOwner(userId);
+        
+        // A user can only create a sentEmail record for themselves,
+        // and the senderId in the new document must match their own UID.
+        allow create: if isOwner(userId) && request.resource.data.senderId == request.auth.uid;
+        
+        // A user can only update or delete their own sentEmail records.
+        allow update, delete: if isOwner(userId);
       }
     }
 

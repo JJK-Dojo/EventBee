@@ -146,8 +146,15 @@ export default function EffortTrackerPage() {
 
   useEffect(() => {
     setHasMounted(true);
-    setEfforts(getInitialData());
+    // getInitialData is now called inside useMemo for filteredEfforts initially
   }, []);
+  
+  // This will only run on the client side, preventing hydration errors
+  useEffect(() => {
+      if (hasMounted) {
+          setEfforts(getInitialData());
+      }
+  }, [hasMounted]);
 
   // Timer effect
   useEffect(() => {
@@ -206,7 +213,7 @@ export default function EffortTrackerPage() {
     const weekStart = new Date(today).setDate(new Date(today).getDate() - new Date(today).getDay());
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
 
-    return efforts.filter(effort => {
+    const filtered = efforts.filter(effort => {
       const effortTime = effort.startTime.getTime();
       const dateCondition =
         dateFilter === 'all' ? true :
@@ -219,6 +226,11 @@ export default function EffortTrackerPage() {
       
       return dateCondition && featureCondition;
     });
+
+    // Sort by startTime in descending order (latest first)
+    filtered.sort((a, b) => b.startTime.getTime() - a.startTime.getTime());
+
+    return filtered;
   }, [efforts, dateFilter, featureFilter]);
   
   const handleOpenDialog = (effort?: Effort) => {
@@ -490,14 +502,18 @@ export default function EffortTrackerPage() {
           body * {
             visibility: hidden;
           }
-          #page-content, #page-content * {
+          #page-content,
+          #page-content * {
             visibility: visible;
           }
           #page-content {
-            position: static;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
           }
           .print\\:hidden {
-            display: none;
+            display: none !important;
           }
         }
       `}</style>

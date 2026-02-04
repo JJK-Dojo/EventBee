@@ -300,10 +300,13 @@ export default function SitePlannerExcelPage() {
             visibility: visible;
           }
           #page-content {
-            position: static;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
           }
           .print\\:hidden {
-            display: none;
+            display: none !important;
           }
         }
       `}</style>

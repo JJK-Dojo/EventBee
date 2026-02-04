@@ -44,10 +44,6 @@ export default function DocsPage() {
   const { toast } = useToast();
 
   const handleDownloadClick = () => {
-    toast({
-      title: 'Opening Print Dialog',
-      description: 'Please select "Save as PDF" as the destination.',
-    });
     window.print();
   };
 
@@ -394,10 +390,13 @@ export default function DocsPage() {
             visibility: visible;
           }
           #page-content {
-            position: static;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
           }
           .print\\:hidden {
-            display: none;
+            display: none !important;
           }
         }
       `}</style>

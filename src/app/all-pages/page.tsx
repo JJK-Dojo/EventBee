@@ -57,6 +57,12 @@ export const allAppPages = [
     fields: ['Sitemap', 'Information Architecture', 'User Flow Charts', 'Wireframes']
   },
   { 
+    href: '/effort-tracker', 
+    title: 'Effort Tracker', 
+    description: 'A page to record and track development efforts and work sessions.',
+    fields: ['Start/Stop Timer', 'Effort Log Table', 'Date Filters', 'Feature Filter', 'CSV/PDF Export']
+  },
+  { 
     href: '/events/1', 
     title: 'Event Detail Page', 
     description: 'Displays the full details for a single event. (Example link)',

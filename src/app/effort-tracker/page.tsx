@@ -291,11 +291,7 @@ export default function EffortTrackerPage() {
   };
   
   const handleExportPDF = () => {
-    toast({
-      title: 'Opening Print Dialog',
-      description: "To save as a PDF, select 'Save as PDF' as your printer destination.",
-    });
-    setTimeout(() => window.print(), 500);
+    window.print();
   };
   
   const summaryData = useMemo(() => {
@@ -506,3 +502,4 @@ export default function EffortTrackerPage() {
     </div>
   );
 }
+

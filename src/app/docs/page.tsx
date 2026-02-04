@@ -1,3 +1,4 @@
+
 'use client';
 
 import Header from '@/components/header';
@@ -44,14 +45,7 @@ export default function DocsPage() {
   const { toast } = useToast();
 
   const handleDownloadClick = () => {
-    toast({
-      title: 'Opening Print Dialog',
-      description: "To save as a PDF, select 'Save as PDF' as your printer destination.",
-    });
-    // A slight delay to allow the toast to appear before the blocking print dialog
-    setTimeout(() => {
-      window.print();
-    }, 500);
+    window.print();
   };
 
   return (

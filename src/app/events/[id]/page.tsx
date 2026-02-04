@@ -11,7 +11,6 @@ import {
   Navigation,
   Clock,
   LoaderCircle,
-  Mail,
   MessageSquare,
   Edit,
 } from 'lucide-react';
@@ -31,7 +30,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Event } from '@/lib/types';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function EventDetailPage() {
@@ -42,9 +41,6 @@ export default function EventDetailPage() {
   const { user } = useUser();
 
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
-  const [shareMethod, setShareMethod] = useState<'email' | 'whatsapp' | null>(
-    null
-  );
   const [recipient, setRecipient] = useState('');
 
   const eventDocRef = useMemoFirebase(() => {
@@ -56,57 +52,16 @@ export default function EventDetailPage() {
 
   const isOwner = user && event && user.uid === event.organizer.id;
 
-  const handleShareClick = (method: 'email' | 'whatsapp') => {
+  const handleShareClick = () => {
     if (!event) return;
-    setShareMethod(method);
-    if (method === 'email' && user?.email) {
-      setRecipient(user.email);
-    } else {
-      setRecipient(''); // Clear previous recipient
-    }
+    setRecipient(''); // Clear previous recipient
     setIsShareDialogOpen(true);
   };
 
   const handleConfirmShare = () => {
-    if (!event || !shareMethod || !recipient) return;
+    if (!event || !recipient) return;
 
-    if (shareMethod === 'email') {
-       if (firestore && user) {
-        const sentEmailsColRef = collection(firestore, 'users', user.uid, 'sentEmails');
-        addDoc(sentEmailsColRef, {
-          eventId: event.id,
-          eventTitle: event.title,
-          recipientEmail: recipient,
-          sentAt: serverTimestamp(),
-          senderId: user.uid,
-        }).catch(error => {
-          console.error("Failed to log sent email:", error);
-        });
-      }
-
-      const subject = `Check out this event: ${event.title}`;
-      const body = `
-Hi,
-
-I thought you might be interested in this event:
-
-Event: ${event.title}
-Date: ${event.date ? format(event.date, 'PPPP p') : 'TBA'}
-Location: ${event.location}
-Description: ${event.description}
-
-You can view it here: ${window.location.href}
-    `.trim();
-      const mailtoLink = `mailto:${recipient}?subject=${encodeURIComponent(
-        subject
-      )}&body=${encodeURIComponent(body)}`;
-      window.location.href = mailtoLink;
-      toast({
-        title: 'Opening Email Client',
-        description: 'Your default email client should open shortly.',
-      });
-    } else if (shareMethod === 'whatsapp') {
-      const text = `
+    const text = `
 Check out this event: *${event.title}*
 
 *Date*: ${event.date ? format(event.date, 'PPPP p') : 'TBA'}
@@ -115,33 +70,32 @@ Check out this event: *${event.title}*
 View more details here: ${window.location.href}
     `.trim();
 
-      // Basic phone number cleaning
-      const phone = recipient.replace(/[^0-9]/g, '');
-      if (!phone) {
-        toast({
-          variant: 'destructive',
-          title: 'Invalid Phone Number',
-          description: 'Please enter a valid phone number.',
-        });
-        return;
-      }
-      const whatsappLink = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(
-        text
-      )}`;
-      const newTab = window.open(whatsappLink, '_blank');
-      if (newTab) {
-        newTab.focus();
-        toast({
-          title: 'Opening WhatsApp',
-          description: 'A new tab will open to share the event details.',
-        });
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Popup Blocked',
-          description: 'Please allow popups for this site to share via WhatsApp.',
-        });
-      }
+    // Basic phone number cleaning
+    const phone = recipient.replace(/[^0-9]/g, '');
+    if (!phone) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Phone Number',
+        description: 'Please enter a valid phone number.',
+      });
+      return;
+    }
+    const whatsappLink = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(
+      text
+    )}`;
+    const newTab = window.open(whatsappLink, '_blank');
+    if (newTab) {
+      newTab.focus();
+      toast({
+        title: 'Opening WhatsApp',
+        description: 'A new tab will open to share the event details.',
+      });
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Popup Blocked',
+        description: 'Please allow popups for this site to share via WhatsApp.',
+      });
     }
 
     setIsShareDialogOpen(false);
@@ -272,24 +226,15 @@ View more details here: ${window.location.href}
                 </CardContent>
               </Card>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <Button
                   size="lg"
                   className="w-full"
                   variant="outline"
-                  onClick={() => handleShareClick('email')}
-                >
-                  <Mail className="mr-2 h-5 w-5" />
-                  Email
-                </Button>
-                <Button
-                  size="lg"
-                  className="w-full"
-                  variant="outline"
-                  onClick={() => handleShareClick('whatsapp')}
+                  onClick={handleShareClick}
                 >
                   <MessageSquare className="mr-2 h-5 w-5" />
-                  WhatsApp
+                  Share on WhatsApp
                 </Button>
               </div>
             </div>
@@ -301,41 +246,29 @@ View more details here: ${window.location.href}
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Share via {shareMethod === 'email' ? 'Email' : 'WhatsApp'}
+              Share via WhatsApp
             </DialogTitle>
             <DialogDescription>
-              Enter the{' '}
-              {shareMethod === 'email' ? 'email address' : 'phone number'} you
-              want to send this event to.
+              Enter the phone number you want to send this event to.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="recipient">
-                {shareMethod === 'email' ? 'Email Address' : 'Phone Number'}
+                Phone Number
               </Label>
               <Input
                 id="recipient"
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
                 placeholder={
-                  shareMethod === 'email'
-                    ? 'recipient@example.com'
-                    : '+919876543210'
+                  '+919876543210'
                 }
-                type={shareMethod === 'email' ? 'email' : 'tel'}
+                type={'tel'}
               />
-              {shareMethod === 'email' && user?.email && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  Your email: {user.email}. Change above to send to someone
-                  else.
-                </p>
-              )}
-               {shareMethod === 'whatsapp' && (
-                <p className="text-xs text-muted-foreground mt-2">
+               <p className="text-xs text-muted-foreground mt-2">
                  Include the country code (e.g., +91 for India).
                 </p>
-              )}
             </div>
           </div>
           <DialogFooter>

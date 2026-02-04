@@ -84,46 +84,53 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       async (firebaseUser) => { // Auth state determined
         try {
             if (firebaseUser) {
-            const userDocRef = doc(firestore, 'users', firebaseUser.uid);
-            const userDoc = await getDoc(userDocRef);
+                const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+                const userDoc = await getDoc(userDocRef);
+                const isAdminEmail = firebaseUser.email === 'jjkalexaskill@gmail.com';
 
-            if (!userDoc.exists()) {
-                // User is new, create profile with default role
-                const isAdmin = firebaseUser.email === 'jjkalexaskill@gmail.com';
-                const newProfileData = {
-                    id: firebaseUser.uid,
-                    uid: firebaseUser.uid,
-                    email: firebaseUser.email,
-                    displayName: firebaseUser.displayName,
-                    photoURL: firebaseUser.photoURL,
-                    createdAt: new Date().toISOString(),
-                    role: isAdmin ? 'admin' : 'user',
-                };
-                setDoc(userDocRef, newProfileData)
-                    .catch(serverError => {
-                        const permissionError = new FirestorePermissionError({
-                            path: userDocRef.path,
-                            operation: 'create',
-                            requestResourceData: newProfileData
+                if (!userDoc.exists()) {
+                    // User is new, create profile with default role
+                    const newProfileData = {
+                        id: firebaseUser.uid,
+                        uid: firebaseUser.uid,
+                        email: firebaseUser.email,
+                        displayName: firebaseUser.displayName,
+                        photoURL: firebaseUser.photoURL,
+                        createdAt: new Date().toISOString(),
+                        role: isAdminEmail ? 'admin' : 'user',
+                    };
+                    setDoc(userDocRef, newProfileData)
+                        .catch(serverError => {
+                            const permissionError = new FirestorePermissionError({
+                                path: userDocRef.path,
+                                operation: 'create',
+                                requestResourceData: newProfileData
+                            });
+                            errorEmitter.emit('permission-error', permissionError);
                         });
-                        errorEmitter.emit('permission-error', permissionError);
-                    });
-            } else {
-                // User exists, update their profile info but preserve existing fields like 'role'
-                const updateData = {
-                    displayName: firebaseUser.displayName,
-                    photoURL: firebaseUser.photoURL,
-                };
-                setDoc(userDocRef, updateData, { merge: true })
-                    .catch(serverError => {
-                        const permissionError = new FirestorePermissionError({
-                            path: userDocRef.path,
-                            operation: 'update',
-                            requestResourceData: updateData
+                } else {
+                    // User exists, update their profile info and potentially their role
+                    const existingData = userDoc.data();
+                    const updateData: { displayName: string | null, photoURL: string | null, role?: 'admin' | 'user' | 'owner' } = {
+                        displayName: firebaseUser.displayName,
+                        photoURL: firebaseUser.photoURL,
+                    };
+                    
+                    // If the user is the designated admin email and isn't already an owner, ensure their role is admin.
+                    if (isAdminEmail && existingData.role !== 'owner') {
+                        updateData.role = 'admin';
+                    }
+
+                    setDoc(userDocRef, updateData, { merge: true })
+                        .catch(serverError => {
+                            const permissionError = new FirestorePermissionError({
+                                path: userDocRef.path,
+                                operation: 'update',
+                                requestResourceData: updateData
+                            });
+                            errorEmitter.emit('permission-error', permissionError);
                         });
-                        errorEmitter.emit('permission-error', permissionError);
-                    });
-            }
+                }
             }
             setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
         } catch (e: any) {

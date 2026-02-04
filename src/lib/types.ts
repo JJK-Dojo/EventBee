@@ -55,3 +55,15 @@ export type SentEmail = {
   senderId: string;
   senderEmail: string;
 };
+
+export type MailerEmail = {
+  id: string;
+  recipientEmail: string;
+  cc?: string;
+  bcc?: string;
+  subject: string;
+  body: string;
+  sentAt: Date;
+  senderId: string;
+  senderEmail: string | null;
+};

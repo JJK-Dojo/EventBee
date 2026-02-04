@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen, Share2, List, ClipboardCheck, Activity, UserCog, Mail } from 'lucide-react';
+import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen, Share2, List, ClipboardCheck, Activity, UserCog, Mail, Send } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { useSignOut } from '@/firebase/auth/hooks';
 import Link from 'next/link';
@@ -95,6 +95,9 @@ export function UserMenu({ user }: { user: User | null }) {
         </DropdownMenuItem>
          <DropdownMenuItem asChild>
             <Link href="/sent-items"><Mail className="mr-2 h-4 w-4" />Sent Invites</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+            <Link href="/mailer"><Send className="mr-2 h-4 w-4" />Mailer</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
             <Link href="/share"><Share2 className="mr-2 h-4 w-4" />Share App</Link>

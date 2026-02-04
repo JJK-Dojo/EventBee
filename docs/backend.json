@@ -153,6 +153,23 @@
         }
       },
       "required": ["id", "eventId", "eventTitle", "recipientEmail", "sentAt", "senderId", "senderEmail"]
+    },
+    "MailerEmail": {
+        "title": "Mailer Email",
+        "type": "object",
+        "description": "Represents an email sent from the in-app mailer.",
+        "properties": {
+            "id": { "type": "string" },
+            "recipientEmail": { "type": "string", "format": "email" },
+            "cc": { "type": "string", "format": "email" },
+            "bcc": { "type": "string", "format": "email" },
+            "subject": { "type": "string" },
+            "body": { "type": "string" },
+            "sentAt": { "type": "string", "format": "date-time" },
+            "senderId": { "type": "string" },
+            "senderEmail": { "type": "string", "format": "email" }
+        },
+        "required": ["id", "recipientEmail", "subject", "body", "sentAt", "senderId", "senderEmail"]
     }
   },
   "auth": {
@@ -188,6 +205,26 @@
             "$ref": "#/backend/entities/SentEmail"
           },
           "description": "Stores a log of emails sent by a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The user who sent the email."
+            },
+            {
+              "name": "emailId",
+              "description": "The unique ID for the sent email record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/emails/{emailId}",
+        "definition": {
+          "entityName": "MailerEmail",
+          "schema": {
+            "$ref": "#/backend/entities/MailerEmail"
+          },
+          "description": "Stores emails sent by a user from the in-app mailer.",
           "params": [
             {
               "name": "userId",

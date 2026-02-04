@@ -146,6 +146,14 @@ service cloud.firestore {
       match /sentEmails/{emailId} {
         allow read, write: if isOwner(userId);
       }
+      
+      /**
+       * @description Manages general purpose emails sent from the mailer.
+       * Access is hierarchical: a user must own the parent user document to access this subcollection.
+       */
+      match /emails/{emailId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     /**

@@ -86,6 +86,12 @@ export const allAppPages = [
     description: 'Page for users to sign in to their account.',
     fields: ['Sign in with Google', 'Phone Number Input', 'Sign in with Phone Button']
   },
+  {
+    href: '/mailer',
+    title: 'In-App Mailer',
+    description: 'An internal email client to compose and log sent emails.',
+    fields: ['To, CC, BCC', 'Subject', 'Body', 'Send Button', 'Sent Items List']
+  },
   { 
     href: '/profile', 
     title: 'User Profile', 

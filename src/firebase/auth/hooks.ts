@@ -74,6 +74,8 @@ export function useSignInWithGoogle() {
     const signInWithGoogle = async () => {
         try {
             const provider = new GoogleAuthProvider();
+            provider.addScope('profile');
+            provider.addScope('email');
             // This will redirect the user. Profile creation is now handled
             // by the onAuthStateChanged listener in FirebaseProvider.
             await signInWithRedirect(auth, provider);

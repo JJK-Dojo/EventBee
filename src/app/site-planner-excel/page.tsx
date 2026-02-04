@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -155,9 +154,9 @@ export default function SitePlannerExcelPage() {
 
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
+    <div className="flex min-h-screen w-full flex-col bg-background print:bg-white">
       <Header />
-      <main className="flex-1">
+      <main className="flex-1" id="page-content">
         <div className="container mx-auto max-w-7xl px-4 py-8">
           <Card>
             <CardHeader>
@@ -291,6 +290,26 @@ export default function SitePlannerExcelPage() {
           </Card>
         </div>
       </main>
+      <style jsx global>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #page-content,
+          #page-content * {
+            visibility: visible;
+          }
+          #page-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          .print\\:hidden {
+            display: none;
+          }
+        }
+      `}</style>
     </div>
   );
 }

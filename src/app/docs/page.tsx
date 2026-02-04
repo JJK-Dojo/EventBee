@@ -1,4 +1,3 @@
-
 'use client';
 
 import Header from '@/components/header';
@@ -49,9 +48,9 @@ export default function DocsPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
+    <div className="flex min-h-screen w-full flex-col bg-background print:bg-white">
       <Header />
-      <main className="flex-1">
+      <main className="flex-1" id="page-content">
         <div className="container mx-auto max-w-5xl px-4 py-8">
           <div className="mb-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -381,8 +380,26 @@ export default function DocsPage() {
           </Accordion>
         </div>
       </main>
+      <style jsx global>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #page-content,
+          #page-content * {
+            visibility: visible;
+          }
+          #page-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          .print\\:hidden {
+            display: none;
+          }
+        }
+      `}</style>
     </div>
   );
 }
-
-    

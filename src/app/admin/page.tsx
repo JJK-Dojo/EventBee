@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -8,6 +7,7 @@ import {
   CheckCircle,
   XCircle,
   LoaderCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import Header from '@/components/header';
 import {
@@ -33,8 +33,8 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import type { Event } from '@/lib/types';
-import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import type { Event, UserProfile } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser, useDoc } from '@/firebase';
 import { doc, updateDoc, collection, query, where } from 'firebase/firestore';
 
 
@@ -115,7 +115,7 @@ function EventReviewCard({ event, onApprove, onDeny }: { event: Event; onApprove
                         {event.title}
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                        {event.date && `${format(event.date, 'EEE, MMM d, yyyy')} • ${event.location}`}
+                        {event.date && `${format(new Date(event.date), 'EEE, MMM d, yyyy')} • ${event.location}`}
                     </p>
                     <p className="text-sm mt-2 line-clamp-3">
                         {event.description}
@@ -143,21 +143,29 @@ function EventReviewCard({ event, onApprove, onDeny }: { event: Event; onApprove
 export default function AdminPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
+    const { user: currentUser, isUserLoading } = useUser();
+    
+    const currentUserProfileRef = useMemoFirebase(() => {
+        if (!firestore || !currentUser) return null;
+        return doc(firestore, 'users', currentUser.uid);
+    }, [firestore, currentUser]);
+    const { data: currentUserProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(currentUserProfileRef);
+
 
     const pendingEventsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        // Only fetch if user is an admin
+        if (!firestore || currentUserProfile?.role !== 'admin') return null;
         return query(collection(firestore, 'events'), where('status', '==', 'pending'));
-    }, [firestore]);
+    }, [firestore, currentUserProfile]);
 
-    const { data: events, isLoading } = useCollection<Event>(pendingEventsQuery);
+    const { data: events, isLoading: areEventsLoading } = useCollection<Event>(pendingEventsQuery);
 
     const sortedEvents = useMemo(() => {
         if (!events) return [];
         return [...events].sort((a, b) => {
-            if (a.createdAt && b.createdAt) {
-                return a.createdAt.getTime() - b.createdAt.getTime();
-            }
-            return 0;
+            const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return timeA - timeB;
         });
     }, [events]);
 
@@ -203,6 +211,51 @@ export default function AdminPage() {
         }
     };
 
+    const isCheckingPermissions = isUserLoading || isProfileLoading;
+    const isAdmin = currentUserProfile?.role === 'admin';
+
+    if (isCheckingPermissions) {
+        return (
+            <div className="flex min-h-screen w-full flex-col bg-background">
+                <Header />
+                <main className="flex-1 flex items-center justify-center">
+                    <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+                </main>
+            </div>
+        );
+    }
+
+    if (!isAdmin) {
+        return (
+            <div className="flex min-h-screen w-full flex-col bg-background">
+                <Header />
+                <main className="flex flex-1 items-center justify-center p-4">
+                    <Card className="w-full max-w-md text-center">
+                        <CardHeader>
+                            <CardTitle className="flex items-center justify-center gap-2 text-xl text-destructive">
+                                <AlertTriangle />
+                                Access Denied
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <p>You must be an administrator to access this page.</p>
+                            {currentUser ? (
+                                <Button asChild className="mt-4">
+                                    <a href="/dashboard">Go to Dashboard</a>
+                                </Button>
+                            ) : (
+                                <Button asChild className="mt-4">
+                                    <a href="/login">Go to Login</a>
+                                </Button>
+                            )}
+                        </CardContent>
+                    </Card>
+                </main>
+            </div>
+        );
+    }
+
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
@@ -219,7 +272,7 @@ export default function AdminPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                     {isLoading ? (
+                     {areEventsLoading ? (
                          <div className="py-24 text-center rounded-lg border-2 border-dashed flex flex-col items-center justify-center">
                             <LoaderCircle className="h-8 w-8 animate-spin text-primary mb-4" />
                             <p className="text-lg font-semibold">Loading Events for Review</p>

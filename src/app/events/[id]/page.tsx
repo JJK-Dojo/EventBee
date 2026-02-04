@@ -80,7 +80,7 @@ export default function EventDetailPage() {
   };
 
   const handleConfirmEmailShare = () => {
-    if (!event || !user || !firestore || !recipientEmail) {
+    if (!event || !user || !user.email || !firestore || !recipientEmail) {
       toast({
         variant: 'destructive',
         title: 'Missing Information',
@@ -98,6 +98,7 @@ export default function EventDetailPage() {
       recipientEmail: recipientEmail,
       sentAt: serverTimestamp(),
       senderId: user.uid,
+      senderEmail: user.email,
     };
 
     addDoc(sentEmailsRef, newEmailPayload)

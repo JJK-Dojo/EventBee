@@ -53,4 +53,5 @@ export type SentEmail = {
   recipientEmail: string;
   sentAt: Date;
   senderId: string;
+  senderEmail: string;
 };

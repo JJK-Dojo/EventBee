@@ -1,3 +1,4 @@
+
 /**
  * LocalLooms Firestore Security Rules
  *
@@ -77,12 +78,13 @@ service cloud.firestore {
     }
 
     /**
-     * Checks if a field is immutable during an update operation.
-     * An update is allowed if the field is not present in the update payload,
-     * or if it is present but its value is unchanged. This correctly handles
-     * partial updates.
+     * Validates that a field in an update request is either not present or has not changed.
+     * This is crucial for ensuring that users cannot modify critical, immutable fields like 'id' or 'role' on their own profile.
      */
     function isImmutable(field) {
+      // The field is considered immutable if it's NOT in the incoming request data (`request.resource.data`).
+      // This correctly allows for partial updates where the field is not being modified.
+      // If the field IS in the request data, its new value must equal the existing value (`resource.data`).
       return !(field in request.resource.data) || request.resource.data[field] == resource.data[field];
     }
 
@@ -141,7 +143,7 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if isAppOwner();
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
-      allow update: if (request.auth.uid != userId && isAppOwner() && isImmutable('id')) || (isOwner(userId) && hasValidUserDataOnUpdate());
+      allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || (request.auth.uid != userId && isAppOwner() && isImmutable('id'));
       allow delete: if isExistingOwner(userId);
     }
 

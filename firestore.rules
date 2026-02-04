@@ -143,7 +143,7 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if isAppOwner();
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
-      allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || (request.auth.uid != userId && isAppOwner() && isImmutable('id'));
+      allow update: if isOwner(userId) && hasValidUserDataOnUpdate();
       allow delete: if isExistingOwner(userId);
     }
 

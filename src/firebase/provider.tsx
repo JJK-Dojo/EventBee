@@ -87,6 +87,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
           if (!userDoc.exists()) {
             // User is new, create profile with default role
             await setDoc(userDocRef, {
+                id: firebaseUser.uid,
                 uid: firebaseUser.uid,
                 email: firebaseUser.email,
                 displayName: firebaseUser.displayName,
@@ -97,8 +98,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
           } else {
             // User exists, update their profile info but preserve existing fields like 'role'
             await setDoc(userDocRef, {
-                uid: firebaseUser.uid,
-                email: firebaseUser.email,
                 displayName: firebaseUser.displayName,
                 photoURL: firebaseUser.photoURL,
             }, { merge: true });

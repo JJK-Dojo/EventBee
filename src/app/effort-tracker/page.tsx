@@ -129,7 +129,7 @@ const formatDateInIST = (date: Date) => {
 
 export default function EffortTrackerPage() {
   const { toast } = useToast();
-  const [efforts, setEfforts] = useState<Effort[]>(getInitialData);
+  const [efforts, setEfforts] = useState<Effort[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [startTime, setStartTime] = useState<Date | null>(null);
   const [currentFeature, setCurrentFeature] = useState('');
@@ -143,6 +143,9 @@ export default function EffortTrackerPage() {
   const [dateFilter, setDateFilter] = useState('all');
   const [featureFilter, setFeatureFilter] = useState('');
 
+  useEffect(() => {
+    setEfforts(getInitialData());
+  }, []);
 
   // Timer effect
   useEffect(() => {

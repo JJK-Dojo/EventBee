@@ -140,18 +140,10 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
 
       /**
-       * @description Manages sent email logs for a user.
-       * Access is hierarchical: a user must own the parent user document to access this subcollection.
+       * @description Generic rule for all user subcollections (e.g., sentEmails, emails).
+       * Access is hierarchical: a user must own the parent user document to access any subcollection document.
        */
-      match /sentEmails/{emailId} {
-        allow read, write: if isOwner(userId);
-      }
-      
-      /**
-       * @description Manages general purpose emails sent from the mailer.
-       * Access is hierarchical: a user must own the parent user document to access this subcollection.
-       */
-      match /emails/{emailId} {
+      match /{subcollection}/{docId} {
         allow read, write: if isOwner(userId);
       }
     }

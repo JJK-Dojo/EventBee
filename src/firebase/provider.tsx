@@ -1,11 +1,13 @@
-
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { Firestore, doc, getDoc, setDoc, FirestoreError } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
+import { errorEmitter } from './error-emitter';
+import { FirestorePermissionError } from './errors';
+
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -80,30 +82,59 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     const unsubscribe = onAuthStateChanged(
       auth,
       async (firebaseUser) => { // Auth state determined
-        if (firebaseUser) {
-          const userDocRef = doc(firestore, 'users', firebaseUser.uid);
-          const userDoc = await getDoc(userDocRef);
+        try {
+            if (firebaseUser) {
+            const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+            const userDoc = await getDoc(userDocRef);
 
-          if (!userDoc.exists()) {
-            // User is new, create profile with default role
-            await setDoc(userDocRef, {
-                id: firebaseUser.uid,
-                uid: firebaseUser.uid,
-                email: firebaseUser.email,
-                displayName: firebaseUser.displayName,
-                photoURL: firebaseUser.photoURL,
-                createdAt: new Date().toISOString(),
-                role: 'basic',
-            });
-          } else {
-            // User exists, update their profile info but preserve existing fields like 'role'
-            await setDoc(userDocRef, {
-                displayName: firebaseUser.displayName,
-                photoURL: firebaseUser.photoURL,
-            }, { merge: true });
-          }
+            if (!userDoc.exists()) {
+                // User is new, create profile with default role
+                const newProfileData = {
+                    id: firebaseUser.uid,
+                    uid: firebaseUser.uid,
+                    email: firebaseUser.email,
+                    displayName: firebaseUser.displayName,
+                    photoURL: firebaseUser.photoURL,
+                    createdAt: new Date().toISOString(),
+                    role: 'basic',
+                };
+                setDoc(userDocRef, newProfileData)
+                    .catch(serverError => {
+                        const permissionError = new FirestorePermissionError({
+                            path: userDocRef.path,
+                            operation: 'create',
+                            requestResourceData: newProfileData
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                    });
+            } else {
+                // User exists, update their profile info but preserve existing fields like 'role'
+                const updateData = {
+                    displayName: firebaseUser.displayName,
+                    photoURL: firebaseUser.photoURL,
+                };
+                setDoc(userDocRef, updateData, { merge: true })
+                    .catch(serverError => {
+                        const permissionError = new FirestorePermissionError({
+                            path: userDocRef.path,
+                            operation: 'update',
+                            requestResourceData: updateData
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                    });
+            }
+            }
+            setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        } catch (e: any) {
+             if (e.code === 'permission-denied' && firebaseUser) {
+                const permissionError = new FirestorePermissionError({
+                    path: `users/${firebaseUser.uid}`,
+                    operation: 'get',
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            }
+            setUserAuthState(prevState => ({ ...prevState, isUserLoading: false, userError: e }));
         }
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
       },
       (error) => { // Auth listener error
         console.error("FirebaseProvider: onAuthStateChanged error:", error);

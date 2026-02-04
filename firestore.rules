@@ -68,6 +68,16 @@ service cloud.firestore {
     }
 
     /**
+     * Checks if a field is immutable during an update operation.
+     * An update is allowed if the field is not present in the update payload,
+     * or if it is present but its value is unchanged. This correctly handles
+     * partial updates.
+     */
+    function isImmutable(field) {
+      return !(field in request.resource.data) || request.resource.data[field] == resource.data[field];
+    }
+
+    /**
      * Validates required authorization fields for User document creation.
      * Enforces consistency between the document ID (path) and its internal 'id' field.
      */
@@ -78,9 +88,10 @@ service cloud.firestore {
     /**
      * Ensures critical authorization fields for a User document are not changed.
      * The internal 'id' field must remain immutable to prevent re-assigning ownership.
+     * The 'role' must also be immutable to prevent self-escalation of privileges.
      */
     function hasValidUserDataOnUpdate() {
-      return request.resource.data.id == resource.data.id;
+      return isImmutable('id') && isImmutable('role');
     }
 
     /**
@@ -98,10 +109,7 @@ service cloud.firestore {
      * The creator ID ('userId') and the document 'id' must remain immutable.
      */
     function hasValidEventDataOnUpdate() {
-      let incomingData = request.resource.data;
-      let existingData = resource.data;
-      return incomingData.userId == existingData.userId
-          && incomingData.id == existingData.id;
+      return isImmutable('id') && isImmutable('userId');
     }
 
 
@@ -121,7 +129,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
       allow update: if isExistingOwner(userId) && hasValidUserDataOnUpdate();
       allow delete: if isExistingOwner(userId);
     }

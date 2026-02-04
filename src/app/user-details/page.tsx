@@ -12,6 +12,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
+import {
   Card,
   CardContent,
   CardDescription,
@@ -26,7 +36,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, AlertTriangle, UserCog } from 'lucide-react';
+import { LoaderCircle, AlertTriangle, UserCog, LogOut } from 'lucide-react';
 import Header from '@/components/header';
 import type { UserProfile, GlobalSettings } from '@/lib/types';
 import {
@@ -132,6 +142,15 @@ export default function UserDetailsPage() {
       });
   };
 
+  const handleRevokeSessions = () => {
+    toast({
+      title: 'Backend Feature Required',
+      description:
+        'Revoking all user sessions requires a secure backend function. This button is a placeholder for that functionality.',
+      duration: 5000,
+    });
+  };
+
   const isLoading = isUserLoading || isProfileLoading;
 
   if (isLoading) {
@@ -200,6 +219,59 @@ export default function UserDetailsPage() {
             <CardFooter>
                  <p className="text-xs text-muted-foreground">This setting is a placeholder and does not currently enforce any restrictions.</p>
             </CardFooter>
+          </Card>
+
+           <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl text-destructive">
+                <AlertTriangle />
+                Danger Zone
+              </CardTitle>
+              <CardDescription>
+                These are powerful actions that can affect all users. Proceed
+                with caution.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between rounded-lg border border-destructive/50 p-4">
+                <div>
+                  <h3 className="font-semibold">Revoke All User Sessions</h3>
+                  <p className="text-sm text-muted-foreground">
+                    This will immediately sign out all users from all devices.
+                  </p>
+                </div>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive">
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Revoke Sessions
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Are you absolutely sure?</DialogTitle>
+                      <DialogDescription>
+                        This action cannot be undone. This will force all users
+                        to sign in again.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="ghost">Cancel</Button>
+                      </DialogClose>
+                      <DialogClose asChild>
+                        <Button
+                          variant="destructive"
+                          onClick={handleRevokeSessions}
+                        >
+                          I understand, revoke all sessions
+                        </Button>
+                      </DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardContent>
           </Card>
 
           <Card>

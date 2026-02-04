@@ -142,8 +142,10 @@ export default function EffortTrackerPage() {
 
   const [dateFilter, setDateFilter] = useState('all');
   const [featureFilter, setFeatureFilter] = useState('');
+  const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
+    setHasMounted(true);
     setEfforts(getInitialData());
   }, []);
 
@@ -310,6 +312,9 @@ export default function EffortTrackerPage() {
     return { totalHours, chartData };
   }, [filteredEfforts]);
 
+  if (!hasMounted) {
+    return null; // or a loading spinner
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background print:bg-white">
@@ -489,12 +494,9 @@ export default function EffortTrackerPage() {
             visibility: visible;
           }
           #page-content {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
+            position: static;
           }
-          .print\:hidden {
+          .print\\:hidden {
             display: none;
           }
         }

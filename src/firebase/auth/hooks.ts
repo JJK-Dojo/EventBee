@@ -35,7 +35,7 @@ export function useSignUp() {
         firstName: profileData.firstName,
         lastName: profileData.lastName,
         createdAt: new Date().toISOString(),
-        role: 'basic',
+        role: 'user',
       });
 
       setError(null);

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
@@ -96,7 +97,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                     displayName: firebaseUser.displayName,
                     photoURL: firebaseUser.photoURL,
                     createdAt: new Date().toISOString(),
-                    role: 'basic',
+                    role: 'user',
                 };
                 setDoc(userDocRef, newProfileData)
                     .catch(serverError => {

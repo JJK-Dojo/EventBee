@@ -98,6 +98,12 @@ export const allAppPages = [
     description: 'Preview the app in mobile and desktop views with live functionality.',
     fields: ['Desktop View Button', 'Mobile View Button', 'Interactive Iframe']
   },
+  {
+    href: '/sent-items',
+    title: 'Sent Invites',
+    description: 'A log of all event invitations sent by the user via email.',
+    fields: ['Event Title', 'Recipient Email', 'Date Sent']
+  },
   { 
     href: '/share', 
     title: 'Share Page', 

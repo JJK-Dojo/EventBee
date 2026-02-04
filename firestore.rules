@@ -143,8 +143,12 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if isAppOwner();
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
-      allow update: if isOwner(userId) && hasValidUserDataOnUpdate();
+      allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || (isAppOwner() && !isImmutable('id'));
       allow delete: if isExistingOwner(userId);
+
+      match /sentEmails/{emailId} {
+        allow read, create: if isOwner(userId);
+      }
     }
 
     /**

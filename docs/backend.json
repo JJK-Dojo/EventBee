@@ -120,6 +120,34 @@
       "required": [
         "accessRestrictionsApplied"
       ]
+    },
+    "SentEmail": {
+      "title": "Sent Email",
+      "type": "object",
+      "description": "Represents a record of an event shared via email.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "eventId": {
+          "type": "string"
+        },
+        "eventTitle": {
+          "type": "string"
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email"
+        },
+        "sentAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "senderId": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "eventId", "eventTitle", "recipientEmail", "sentAt", "senderId"]
     }
   },
   "auth": {
@@ -143,6 +171,26 @@
             {
               "name": "userId",
               "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/sentEmails/{emailId}",
+        "definition": {
+          "entityName": "SentEmail",
+          "schema": {
+            "$ref": "#/backend/entities/SentEmail"
+          },
+          "description": "Stores a log of emails sent by a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The user who sent the email."
+            },
+            {
+              "name": "emailId",
+              "description": "The unique ID for the sent email record."
             }
           ]
         }

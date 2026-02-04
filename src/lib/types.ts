@@ -1,4 +1,5 @@
 
+
 export type Event = {
   id: string;
   title: string;
@@ -43,4 +44,13 @@ export type UserProfile = {
 export type GlobalSettings = {
   id: 'global';
   accessRestrictionsApplied: boolean;
+};
+
+export type SentEmail = {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  recipientEmail: string;
+  sentAt: Date;
+  senderId: string;
 };

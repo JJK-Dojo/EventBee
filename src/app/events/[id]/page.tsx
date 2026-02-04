@@ -31,7 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Event } from '@/lib/types';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function EventDetailPage() {
@@ -71,6 +71,19 @@ export default function EventDetailPage() {
     if (!event || !shareMethod || !recipient) return;
 
     if (shareMethod === 'email') {
+       if (firestore && user) {
+        const sentEmailsColRef = collection(firestore, 'users', user.uid, 'sentEmails');
+        addDoc(sentEmailsColRef, {
+          eventId: event.id,
+          eventTitle: event.title,
+          recipientEmail: recipient,
+          sentAt: serverTimestamp(),
+          senderId: user.uid,
+        }).catch(error => {
+          console.error("Failed to log sent email:", error);
+        });
+      }
+
       const subject = `Check out this event: ${event.title}`;
       const body = `
 Hi,

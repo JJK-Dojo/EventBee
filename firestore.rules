@@ -129,15 +129,8 @@ service cloud.firestore {
     // ------------------------------------------------------------------------
 
     /**
-     * @description Manages user profile documents. Access is strictly limited to the document owner,
-     * except for the App Owner who can list and manage all users.
+     * @description Manages user profile documents and their subcollections.
      * @path /users/{userId}
-     * @allow (get) An authenticated user with UID 'user_abc' reads their own document at /users/user_abc.
-     * @allow (list) An App Owner lists all documents in the /users collection.
-     * @allow (create) An authenticated user with UID 'user_abc' creates their profile at /users/user_abc.
-     * @allow (update) An App Owner updates any user's role. A user updates their own non-role info.
-     * @deny (list) A non-owner user attempts to list documents in the /users collection.
-     * @principle Restricts access to user data, with an exception for the app owner.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
@@ -145,25 +138,21 @@ service cloud.firestore {
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
       allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || isAppOwner();
       allow delete: if isExistingOwner(userId);
-    }
-    
-    /**
-     * @description Manages sent email logs for a user. A user can only access their own sent emails.
-     * @path /users/{userId}/sentEmails/{emailId}
-     */
-    match /users/{userId}/sentEmails/{emailId} {
+
+      /**
+       * @description Manages sent email logs for a user. A user can only access their own sent emails.
+       * This rule is nested to ensure it's evaluated in the context of the parent user.
+       * `allow read` grants both `get` and `list` permissions.
+       * `allow write` grants `create`, `update`, and `delete`.
+       */
+      match /sentEmails/{emailId} {
         allow read, write: if isOwner(userId);
+      }
     }
 
     /**
      * @description Manages event documents. Events are public to read but can only be modified by their creator.
      * @path /events/{eventId}
-     * @allow (list) Any user (including anonymous) lists all documents in the /events collection.
-     * @allow (get) Any user (including anonymous) reads a single document at /events/event_123.
-     * @allow (create) An authenticated user 'user_abc' creates an event where the document's 'userId' field is 'user_abc'.
-     * @deny (update) User 'user_xyz' attempts to update an event created by 'user_abc'.
-     * @deny (create) User 'user_abc' attempts to create an event and set the 'userId' field to 'user_xyz'.
-     * @principle Implements a "Public Read with Owner-Only Writes" pattern using a denormalized `userId` field for authorization.
      */
     match /events/{eventId} {
       allow get: if true;

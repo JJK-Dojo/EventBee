@@ -12,7 +12,7 @@
  * Data Structure:
  * The data is organized into two primary top-level collections:
  * 1. /users/{userId}: Stores private user profile information. The document ID matches the
- *    Firebase Auth UID of the user.
+ *    Firebase Auth UID of the user. This collection contains a subcollection for sent emails.
  * 2. /events/{eventId}: Stores public event data. Each event document contains a `userId` field
  *    that denormalizes the creator's identity for efficient authorization.
  *

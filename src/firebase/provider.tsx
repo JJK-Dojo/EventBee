@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
@@ -90,6 +89,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
             if (!userDoc.exists()) {
                 // User is new, create profile with default role
+                const isAdmin = firebaseUser.email === 'jjkalexaskill@gmail.com';
                 const newProfileData = {
                     id: firebaseUser.uid,
                     uid: firebaseUser.uid,
@@ -97,7 +97,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                     displayName: firebaseUser.displayName,
                     photoURL: firebaseUser.photoURL,
                     createdAt: new Date().toISOString(),
-                    role: 'user',
+                    role: isAdmin ? 'admin' : 'user',
                 };
                 setDoc(userDocRef, newProfileData)
                     .catch(serverError => {

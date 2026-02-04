@@ -37,5 +37,10 @@ export type UserProfile = {
   firstName?: string;
   lastName?: string;
   createdAt?: string | Date;
-  role?: 'admin' | 'advanced' | 'basic';
+  role?: 'owner' | 'admin' | 'user';
+};
+
+export type GlobalSettings = {
+  id: 'global';
+  accessRestrictionsApplied: boolean;
 };

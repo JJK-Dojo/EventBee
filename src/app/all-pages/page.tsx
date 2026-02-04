@@ -138,7 +138,13 @@ export const allAppPages = [
     href: '/users', 
     title: 'User Management', 
     description: 'A page for admins to view and manage all users and their permissions.',
-    fields: ['User Avatar & Name', 'Email', 'Role (Basic, Advanced, Admin)', 'Edit Permission Button']
+    fields: ['User Avatar & Name', 'Email', 'Role (User, Admin, Owner)', 'Edit Permission Button']
+  },
+  { 
+    href: '/user-details', 
+    title: 'User Details (Owner)', 
+    description: 'A page for the app owner to manage all users, roles, and global settings.',
+    fields: ['User List', 'Role Assignment Dropdown', 'Global Access Restriction Toggle']
   },
 ];
 

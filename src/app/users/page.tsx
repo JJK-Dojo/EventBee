@@ -48,15 +48,15 @@ import {
 import { collection, doc, updateDoc } from 'firebase/firestore';
 
 const roleOptions = [
-  { value: 'basic', label: 'Basic' },
-  { value: 'advanced', label: 'Advanced' },
+  { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
+  { value: 'owner', label: 'Owner' },
 ];
 
 const roleBadges: Record<string, React.ReactNode> = {
-  basic: <Badge variant="secondary">Basic</Badge>,
-  advanced: <Badge variant="outline" className="border-blue-500 text-blue-500">Advanced</Badge>,
-  admin: <Badge variant="destructive">Admin</Badge>,
+  user: <Badge variant="secondary">User</Badge>,
+  admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
+  owner: <Badge variant="destructive">Owner</Badge>,
 };
 
 export default function UsersPage() {
@@ -75,10 +75,12 @@ export default function UsersPage() {
   const { data: currentUserProfile, isLoading: isProfileLoading } =
     useDoc<UserProfile>(currentUserProfileRef);
 
+  const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'owner';
+
   const usersCollectionRef = useMemoFirebase(() => {
-    if (!firestore || currentUserProfile?.role !== 'admin') return null;
+    if (!firestore || !isPrivilegedUser) return null;
     return collection(firestore, 'users');
-  }, [firestore, currentUserProfile]);
+  }, [firestore, isPrivilegedUser]);
 
   const {
     data: users,
@@ -88,7 +90,7 @@ export default function UsersPage() {
 
   const handleOpenEditDialog = (user: UserProfile) => {
     setSelectedUser(user);
-    setSelectedRole(user.role || 'basic');
+    setSelectedRole(user.role || 'user');
     setIsEditDialogOpen(true);
   };
 
@@ -118,8 +120,7 @@ export default function UsersPage() {
   };
 
   const isLoading = isUserLoading || isProfileLoading;
-  const isAdmin = currentUserProfile?.role === 'admin';
-
+  
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -128,7 +129,7 @@ export default function UsersPage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!isPrivilegedUser) {
     return (
       <div className="flex min-h-screen w-full flex-col bg-background">
         <Header />
@@ -211,7 +212,7 @@ export default function UsersPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          {roleBadges[user.role || 'basic']}
+                          {roleBadges[user.role || 'user']}
                         </TableCell>
                         <TableCell className="text-right">
                            {currentUser?.uid !== user.uid && (

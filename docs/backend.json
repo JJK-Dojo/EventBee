@@ -27,6 +27,11 @@
           "type": "string",
           "description": "Date and time the user account was created.",
           "format": "date-time"
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role, determining their permissions.",
+          "enum": ["owner", "admin", "user"]
         }
       },
       "required": [
@@ -101,6 +106,20 @@
         "locationLongitude",
         "category"
       ]
+    },
+    "GlobalSettings": {
+      "title": "GlobalSettings",
+      "type": "object",
+      "description": "Stores global application settings.",
+      "properties": {
+        "accessRestrictionsApplied": {
+          "type": "boolean",
+          "description": "If true, access restrictions based on user roles are enforced."
+        }
+      },
+      "required": [
+        "accessRestrictionsApplied"
+      ]
     }
   },
   "auth": {
@@ -140,6 +159,22 @@
             {
               "name": "eventId",
               "description": "The unique identifier for the event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/settings/{settingId}",
+        "definition": {
+          "entityName": "GlobalSettings",
+          "schema": {
+            "$ref": "#/backend/entities/GlobalSettings"
+          },
+          "description": "Stores global application settings, like access control flags.",
+          "params": [
+            {
+              "name": "settingId",
+              "description": "The unique identifier for the setting document, e.g., 'global'."
             }
           ]
         }

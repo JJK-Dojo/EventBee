@@ -1,0 +1,280 @@
+
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Combobox } from '@/components/ui/combobox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { LoaderCircle, AlertTriangle, UserCog } from 'lucide-react';
+import Header from '@/components/header';
+import type { UserProfile, GlobalSettings } from '@/lib/types';
+import {
+  useCollection,
+  useDoc,
+  useFirestore,
+  useUser,
+  useMemoFirebase,
+  errorEmitter,
+  FirestorePermissionError,
+} from '@/firebase';
+import { collection, doc, updateDoc, setDoc } from 'firebase/firestore';
+
+const roleOptions = [
+  { value: 'user', label: 'User' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'owner', label: 'Owner' },
+];
+
+const roleBadges: Record<string, React.ReactNode> = {
+  user: <Badge variant="secondary">User</Badge>,
+  admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
+  owner: <Badge variant="destructive">Owner</Badge>,
+  '': <Badge variant="secondary">User</Badge>,
+};
+
+const accessRestrictionOptions = [
+  { value: 'no', label: 'No' },
+  { value: 'yes', label: 'Yes' },
+];
+
+export default function UserDetailsPage() {
+  const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user: currentUser, isUserLoading } = useUser();
+
+  // Fetch current user's profile to check for 'owner' role
+  const currentUserProfileRef = useMemoFirebase(() => {
+    if (!firestore || !currentUser) return null;
+    return doc(firestore, 'users', currentUser.uid);
+  }, [firestore, currentUser]);
+  const { data: currentUserProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(currentUserProfileRef);
+
+  const isOwner = currentUserProfile?.role === 'owner';
+
+  // Fetch all users if current user is owner
+  const usersCollectionRef = useMemoFirebase(() => {
+    if (!firestore || !isOwner) return null;
+    return collection(firestore, 'users');
+  }, [firestore, isOwner]);
+  const { data: users, isLoading: areUsersLoading, error: usersError } = useCollection<UserProfile>(usersCollectionRef);
+
+  // Fetch global settings
+  const settingsDocRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'settings', 'global');
+  }, [firestore]);
+  const { data: settings, isLoading: areSettingsLoading } = useDoc<GlobalSettings>(settingsDocRef);
+
+  const handleRoleChange = (uid: string, newRole: string) => {
+    if (!firestore || !isOwner) return;
+
+    const userDocRef = doc(firestore, 'users', uid);
+    const updateData = { role: newRole };
+
+    updateDoc(userDocRef, updateData)
+      .then(() => {
+        toast({
+          title: 'Role Updated!',
+          description: `User's role has been changed to ${newRole}.`,
+        });
+      })
+      .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'update',
+          requestResourceData: updateData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  };
+
+  const handleAccessRestrictionChange = (value: string) => {
+    if (!firestore || !isOwner) return;
+    const restrictionsApplied = value === 'yes';
+    const settingsRef = doc(firestore, 'settings', 'global');
+    const settingData = { accessRestrictionsApplied };
+
+    setDoc(settingsRef, settingData, { merge: true })
+      .then(() => {
+        toast({
+          title: 'Setting Updated',
+          description: `Access Restrictions Applied has been set to "${value}".`,
+        });
+      })
+      .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: settingsRef.path,
+          operation: 'update',
+          requestResourceData: settingData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  };
+
+  const isLoading = isUserLoading || isProfileLoading;
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isOwner) {
+    return (
+      <div className="flex min-h-screen w-full flex-col bg-background">
+        <Header />
+        <main className="flex flex-1 items-center justify-center p-4">
+          <Card className="w-full max-w-md text-center">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-center gap-2 text-xl text-destructive">
+                <AlertTriangle />
+                Access Denied
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p>You must be an Owner to view this page.</p>
+              <Button asChild className="mt-4">
+                <a href="/dashboard">Go to Dashboard</a>
+              </Button>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  const isDataLoading = areUsersLoading || areSettingsLoading;
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-background">
+      <Header />
+      <main className="flex-1">
+        <div className="container mx-auto max-w-5xl px-4 py-8 space-y-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Global Settings</CardTitle>
+              <CardDescription>
+                These settings affect all users of the application.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isDataLoading ? (
+                <Skeleton className="h-10 w-1/3" />
+              ) : (
+                <div className="flex items-center gap-4">
+                  <Label className="font-semibold">Access Restrictions Applied</Label>
+                  <div className="w-48">
+                    <Combobox
+                      items={accessRestrictionOptions}
+                      value={settings?.accessRestrictionsApplied ? 'yes' : 'no'}
+                      onValueChange={handleAccessRestrictionChange}
+                      disabled={!isOwner}
+                    />
+                  </div>
+                </div>
+              )}
+            </CardContent>
+            <CardFooter>
+                 <p className="text-xs text-muted-foreground">This setting is a placeholder and does not currently enforce any restrictions.</p>
+            </CardFooter>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-2xl md:text-3xl">
+                <UserCog className="h-8 w-8 text-primary" />
+                User Roles
+              </CardTitle>
+              <CardDescription>
+                Assign roles to users to manage their permissions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isDataLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : usersError ? (
+                <div className="text-destructive">
+                  Error loading users: {usersError.message}
+                </div>
+              ) : (
+                <Table>
+                  <TableCaption>A list of all registered users.</TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead className="w-[200px]">Role</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {users?.map((user) => (
+                      <TableRow key={user.uid}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar>
+                              <AvatarImage
+                                src={user.photoURL ?? undefined}
+                                alt={user.displayName ?? ''}
+                              />
+                              <AvatarFallback>
+                                {user.displayName?.charAt(0) || user.email?.charAt(0)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="font-medium">{user.displayName}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {user.email}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {currentUser?.uid === user.uid ? (
+                            roleBadges[user.role || 'user']
+                          ) : (
+                            <Combobox
+                              items={roleOptions}
+                              value={user.role || 'user'}
+                              onValueChange={(newRole) => handleRoleChange(user.uid, newRole)}
+                              disabled={!isOwner}
+                            />
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}

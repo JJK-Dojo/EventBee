@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen, Share2, List, ClipboardCheck, Activity } from 'lucide-react';
+import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen, Share2, List, ClipboardCheck, Activity, UserCog } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { useSignOut } from '@/firebase/auth/hooks';
 import Link from 'next/link';
@@ -33,6 +33,7 @@ export function UserMenu({ user }: { user: User | null }) {
   const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
 
   const isAdmin = userProfile?.role === 'admin';
+  const isOwner = userProfile?.role === 'owner';
 
 
   if (error) {
@@ -97,14 +98,21 @@ export function UserMenu({ user }: { user: User | null }) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
          <DropdownMenuLabel>Admin & Dev</DropdownMenuLabel>
-        {isAdmin && (
-          <DropdownMenuItem asChild>
-              <Link href="/users"><Users className="mr-2 h-4 w-4" />Manage Users</Link>
-          </DropdownMenuItem>
+        {(isAdmin || isOwner) && (
+          <>
+            <DropdownMenuItem asChild>
+                <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Admin Panel</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+                <Link href="/users"><Users className="mr-2 h-4 w-4" />User Management</Link>
+            </DropdownMenuItem>
+          </>
         )}
-        <DropdownMenuItem asChild>
-            <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Admin Panel</Link>
-        </DropdownMenuItem>
+        {isOwner && (
+            <DropdownMenuItem asChild>
+              <Link href="/user-details"><UserCog className="mr-2 h-4 w-4" />Owner Controls</Link>
+            </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
             <Link href="/analytics"><BarChart2 className="mr-2 h-4 w-4" />Analytics</Link>
         </DropdownMenuItem>

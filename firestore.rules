@@ -58,6 +58,15 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+    
+    /**
+     * Checks if the requesting user has the 'owner' role.
+     * This is a costly read operation and should be used sparingly on rules
+     * that are not frequently evaluated (e.g., admin-only list/write operations).
+     */
+    function isAppOwner() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
 
     /**
     * Checks for ownership on an existing document. Used for update and delete
@@ -87,8 +96,8 @@ service cloud.firestore {
 
     /**
      * Ensures critical authorization fields for a User document are not changed.
-     * The internal 'id' field must remain immutable to prevent re-assigning ownership.
-     * The 'role' must also be immutable to prevent self-escalation of privileges.
+     * The internal 'id' and 'role' fields must remain immutable to prevent re-assigning ownership
+     * or self-escalation of privileges.
      */
     function hasValidUserDataOnUpdate() {
       return isImmutable('id') && isImmutable('role');
@@ -118,19 +127,21 @@ service cloud.firestore {
     // ------------------------------------------------------------------------
 
     /**
-     * @description Manages user profile documents. Access is strictly limited to the document owner.
+     * @description Manages user profile documents. Access is strictly limited to the document owner,
+     * except for the App Owner who can list and manage all users.
      * @path /users/{userId}
      * @allow (get) An authenticated user with UID 'user_abc' reads their own document at /users/user_abc.
+     * @allow (list) An App Owner lists all documents in the /users collection.
      * @allow (create) An authenticated user with UID 'user_abc' creates their profile at /users/user_abc.
-     * @deny (list) Any user, authenticated or not, attempts to list documents in the /users collection.
-     * @deny (get) User 'user_abc' tries to read data from /users/user_xyz.
-     * @principle Restricts access to a user's own private data tree.
+     * @allow (update) An App Owner updates any user's role. A user updates their own non-role info.
+     * @deny (list) A non-owner user attempts to list documents in the /users collection.
+     * @principle Restricts access to user data, with an exception for the app owner.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if isAppOwner();
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
-      allow update: if isExistingOwner(userId) && hasValidUserDataOnUpdate();
+      allow update: if (isAppOwner() && isImmutable('id')) || (isOwner(userId) && hasValidUserDataOnUpdate());
       allow delete: if isExistingOwner(userId);
     }
 
@@ -150,6 +161,14 @@ service cloud.firestore {
       allow create: if isSignedIn() && hasValidEventDataOnCreate(eventId);
       allow update: if isExistingOwner(resource.data.userId) && hasValidEventDataOnUpdate();
       allow delete: if isExistingOwner(resource.data.userId);
+    }
+
+    /**
+     * @description Manages global settings. Can only be read and modified by the App Owner.
+     * @path /settings/{settingId}
+     */
+    match /settings/{settingId} {
+        allow read, write: if isAppOwner();
     }
   }
 }

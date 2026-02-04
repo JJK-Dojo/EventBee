@@ -145,10 +145,14 @@ service cloud.firestore {
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
       allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || (isAppOwner() && !isImmutable('id'));
       allow delete: if isExistingOwner(userId);
-
-      match /sentEmails/{emailId} {
+    }
+    
+    /**
+     * @description Manages sent email logs for a user. A user can only access their own sent emails.
+     * @path /users/{userId}/sentEmails/{emailId}
+     */
+    match /users/{userId}/sentEmails/{emailId} {
         allow read, create: if isOwner(userId);
-      }
     }
 
     /**

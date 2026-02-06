@@ -140,10 +140,19 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
 
       /**
-       * @description Generic rule for all user subcollections (e.g., sentEmails, emails).
-       * Access is hierarchical: a user must own the parent user document to access any subcollection document.
+       * @description Manages sent event invitations for a user.
+       * A user can only access their own sent emails.
        */
-      match /{subcollection}/{docId} {
+      match /sentEmails/{emailId} {
+        allow read, update, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.senderId == userId;
+      }
+
+      /**
+       * @description Manages emails sent from the in-app mailer.
+       * A user can only access their own sent emails from the mailer.
+       */
+      match /emails/{emailId} {
         allow read, write: if isOwner(userId);
       }
     }

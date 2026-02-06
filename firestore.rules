@@ -144,8 +144,7 @@ service cloud.firestore {
        * A user can only access their own sent emails.
        */
       match /sentEmails/{emailId} {
-        allow read, update, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.senderId == userId;
+        allow read, write: if isOwner(userId);
       }
 
       /**

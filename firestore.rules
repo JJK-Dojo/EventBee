@@ -89,23 +89,6 @@ service cloud.firestore {
     }
 
     /**
-     * Validates required authorization fields for User document creation.
-     * Enforces consistency between the document ID (path) and its internal 'id' field.
-     */
-    function hasValidUserDataOnCreate(userId) {
-      return request.resource.data.id == userId;
-    }
-
-    /**
-     * Ensures critical authorization fields for a User document are not changed.
-     * The internal 'id' and 'role' fields must remain immutable to prevent re-assigning ownership
-     * or self-escalation of privileges.
-     */
-    function hasValidUserDataOnUpdate() {
-      return isImmutable('id') && isImmutable('role');
-    }
-
-    /**
      * Validates required authorization fields for Event document creation.
      * Enforces that the creator's ID is set correctly and the document ID is consistent.
      */
@@ -133,19 +116,19 @@ service cloud.firestore {
      * @path /users/{userId}
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if isAppOwner();
-      allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
-      allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || isAppOwner();
-      allow delete: if isExistingOwner(userId);
+      // Users can read and write their own profile document.
+      allow read, write: if request.auth != null && request.auth.uid == userId;
 
-      // A user can create and read records in their own subcollections.
+      // Rule for the 'sentEmails' subcollection.
       match /sentEmails/{emailId} {
-        allow create, read: if isOwner(userId);
+        // Users can create and read documents in their own 'sentEmails' subcollection.
+        allow create, read: if request.auth != null && request.auth.uid == userId;
       }
-      
+
+      // Rule for the 'emails' subcollection.
       match /emails/{emailId} {
-        allow create, read: if isOwner(userId);
+        // Users can create and read documents in their own 'emails' subcollection.
+        allow create, read: if request.auth != null && request.auth.uid == userId;
       }
     }
 

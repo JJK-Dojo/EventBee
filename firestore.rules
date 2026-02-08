@@ -139,13 +139,18 @@ service cloud.firestore {
       allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || isAppOwner();
       allow delete: if isExistingOwner(userId);
 
-      // Explicitly grant owner create and read access to their subcollections.
+      // Adding extra safety to subcollection writes as suggested.
+      // This prevents clients from spoofing sender IDs.
       match /sentEmails/{emailId} {
-        allow create, read: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+                      && request.resource.data.senderId == userId;
       }
       
       match /emails/{emailId} {
-        allow create, read: if isOwner(userId);
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+                      && request.resource.data.senderId == userId;
       }
     }
 

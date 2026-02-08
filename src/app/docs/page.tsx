@@ -18,6 +18,7 @@ import {
 import { FileText, ArrowRight, Map, Share2, Workflow, Layout, Download, Target, Cpu, Database, Shield, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const FlowStep = ({ title, description }: { title: string; description: string; }) => (
     <div className="flex items-start gap-4">
@@ -70,6 +71,14 @@ export default function DocsPage() {
                 </div>
             </div>
           </div>
+
+          <Alert className="mb-8 print:hidden">
+            <FileText className="h-4 w-4" />
+            <AlertTitle>Documentation Source</AlertTitle>
+            <AlertDescription>
+              This page serves as the primary, interactive documentation for the portal. A static markdown version is also available at <code className="font-mono text-xs bg-muted p-1 rounded-sm">docs/portal_documentation.md</code> for offline viewing. This document will be updated with any future changes.
+            </AlertDescription>
+          </Alert>
 
           <Accordion type="multiple" defaultValue={['vision', 'tech-stack', 'phase2', 'user-flow', 'db-security', 'sitemap', 'wireframes']} className="w-full">
             

@@ -86,7 +86,8 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
             if (firebaseUser) {
                 const userDocRef = doc(firestore, 'users', firebaseUser.uid);
                 const userDoc = await getDoc(userDocRef);
-                const isAdminEmail = firebaseUser.email === 'jjkalexaskill@gmail.com';
+                const adminEmails = ['jjkalexaskill@gmail.com', '3_testuser@gmail.com'];
+                const isAdminEmail = firebaseUser.email ? adminEmails.includes(firebaseUser.email) : false;
 
                 if (!userDoc.exists()) {
                     // User is new, create profile with default role

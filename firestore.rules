@@ -121,14 +121,14 @@ service cloud.firestore {
 
       // Rule for the 'sentEmails' subcollection.
       match /sentEmails/{emailId} {
-        // Users can create and read documents in their own 'sentEmails' subcollection.
-        allow create, read: if request.auth != null && request.auth.uid == userId;
+        // Users can read and write documents in their own 'sentEmails' subcollection.
+        allow read, write: if request.auth != null && request.auth.uid == userId;
       }
 
       // Rule for the 'emails' subcollection.
       match /emails/{emailId} {
-        // Users can create and read documents in their own 'emails' subcollection.
-        allow create, read: if request.auth != null && request.auth.uid == userId;
+        // Users can read and write documents in their own 'emails' subcollection.
+        allow read, write: if request.auth != null && request.auth.uid == userId;
       }
     }
 

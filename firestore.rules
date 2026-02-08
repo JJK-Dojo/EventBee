@@ -78,7 +78,7 @@ service cloud.firestore {
     }
 
     /**
-     * Validates that a field in an update request is either not present or has not changed.
+     * Validates that a field in an update request is not present or has not changed.
      * This is crucial for ensuring that users cannot modify critical, immutable fields like 'id' or 'role' on their own profile.
      */
     function isImmutable(field) {
@@ -140,9 +140,15 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
 
       // This rule grants the owner of the user document full read/write access
-      // to all documents in all subcollections (e.g., sentEmails, emails).
-      match /{allPaths=**} {
+      // to all documents in the 'emails' subcollection.
+      match /emails/{emailId} {
         allow read, write: if isOwner(userId);
+      }
+      
+      // Explicit rule for the `sentEmails` subcollection to ensure creators can only add to their own log.
+      match /sentEmails/{emailId} {
+        allow read, update, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.senderId == userId;
       }
     }
 

@@ -145,10 +145,10 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
       
-      // Explicit rule for the `sentEmails` subcollection to ensure creators can only add to their own log.
+      // Rule for the `sentEmails` subcollection, consistent with the `emails` subcollection rule.
+      // This allows the owner of the user document to perform all write operations (create, update, delete).
       match /sentEmails/{emailId} {
-        allow read, update, delete: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.senderId == userId;
+        allow read, write: if isOwner(userId);
       }
     }
 

@@ -139,9 +139,13 @@ service cloud.firestore {
       allow update: if (isOwner(userId) && hasValidUserDataOnUpdate()) || isAppOwner();
       allow delete: if isExistingOwner(userId);
 
-      // This recursive rule grants the owner of the user document full read/write access
-      // to all documents in all subcollections (e.g., 'emails', 'sentEmails').
-      match /{allPaths=**} {
+      // Explicitly grant owner full access to their 'sentEmails' subcollection.
+      match /sentEmails/{emailId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Explicitly grant owner full access to their 'emails' subcollection.
+      match /emails/{emailId} {
         allow read, write: if isOwner(userId);
       }
     }

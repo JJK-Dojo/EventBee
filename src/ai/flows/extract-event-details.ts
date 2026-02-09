@@ -15,7 +15,7 @@ import {
 
 const extractDetailsPrompt = ai.definePrompt({
     name: 'extractDetailsPrompt',
-    model: 'googleai/gemini-pro-vision',
+    model: 'googleai/gemini-1.5-flash',
     input: { schema: ExtractDetailsInputSchema },
     // REMOVED: output schema to prevent forcing a mimeType.
     prompt: `You are an expert event assistant. Your task is to analyze the provided image of an event poster or flyer and extract its key details.

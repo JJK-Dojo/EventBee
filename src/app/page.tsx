@@ -28,12 +28,12 @@ export default function LandingPage() {
     Autoplay({ delay: 5000, stopOnInteraction: true })
   );
 
-  const publishedEventsQuery = useMemoFirebase(() => {
+  const visibleEventsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'events'), where('status', '==', 'published'));
+    return query(collection(firestore, 'events'), where('status', 'in', ['published', 'pending']));
   }, [firestore]);
 
-  const { data: allEvents, isLoading } = useCollection<Event>(publishedEventsQuery);
+  const { data: allEvents, isLoading } = useCollection<Event>(visibleEventsQuery);
 
   const featuredEvents = useMemo(() => {
     if (!allEvents) return [];

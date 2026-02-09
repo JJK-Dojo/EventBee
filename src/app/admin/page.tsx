@@ -177,7 +177,11 @@ export default function AdminPage() {
             
             updateDoc(eventDocRef, updateData)
                 .then(() => {
-                    toast({ title: "Event Approved", description: `"${eventToUpdate.title}" has been published.` });
+                    toast({ title: "Event Approved", description: `"${eventToUpdate.title}" has been published and sharing is now enabled.` });
+                    toast({
+                        title: 'Simulation: Emails Sent',
+                        description: `Creator and admin have been notified of approval for "${eventToUpdate.title}".`,
+                    });
                 })
                 .catch((serverError) => {
                     const permissionError = new FirestorePermissionError({
@@ -199,6 +203,11 @@ export default function AdminPage() {
             updateDoc(eventDocRef, updateData)
                  .then(() => {
                     toast({ variant: "destructive", title: "Event Denied", description: `"${eventToUpdate.title}" has been denied.` });
+                    toast({
+                        variant: 'destructive',
+                        title: 'Simulation: Emails Sent',
+                        description: `Creator and admin have been notified of denial for "${eventToUpdate.title}".`,
+                    });
                 })
                 .catch((serverError) => {
                     const permissionError = new FirestorePermissionError({

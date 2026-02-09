@@ -31,12 +31,12 @@ EventBee is a hyperlocal event discovery platform designed for students and youn
 
 ### Core Flow: Event Creation & Moderation
 1.  A user signs up or logs in.
-2.  The user navigates to the "Create Event" page.
-3.  They fill out the form with event details.
-4.  When saving, if visibility is 'Public', the event `status` is set to 'pending'. If 'Private', the status is 'draft'.
-5.  An `Admin` or `Owner` reviews all 'pending' events in the `/admin` panel.
+2.  The user navigates to the "Create Event" page and fills out the form.
+3.  When saving, if visibility is 'Public', the event `status` is set to 'pending'. If 'Private', the status is 'draft'.
+4.  The event is now **immediately visible** on public pages (like the homepage and `/find-events`) with its 'pending' status, but sharing features are disabled.
+5.  An `Admin` or `Owner` reviews all 'pending' events in the `/admin` panel to approve them for sharing.
 6.  The admin can approve (status -> 'published') or deny (status -> 'denied') the event.
-7.  If approved, the event appears on public pages like the homepage and `/find-events`.
+7.  If approved, the `published` status enables the sharing functionality (Email, WhatsApp) on the event's detail page.
 8.  If denied, the user can see the feedback on their `/profile` page, edit the event, and resubmit it for review.
 
 ## 4. Database & Security Rules

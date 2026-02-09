@@ -494,6 +494,12 @@ export default function CreateEventPage() {
             title: `Event ${newStatus === 'pending' ? 'Resubmitted' : 'Updated'}!`,
             description: `${title} has been successfully updated.`,
           });
+          if (newStatus === 'pending') {
+            toast({
+              title: 'Simulation: Admin Notified',
+              description: 'Your event is live! It has been resubmitted for sharing approval.',
+            });
+          }
           router.push('/profile');
 
         } else {
@@ -528,6 +534,12 @@ export default function CreateEventPage() {
             title: `Event ${newStatus === 'pending' ? 'Submitted' : 'Saved'}!`,
             description: `${title} has been successfully saved.`,
           });
+          if (newStatus === 'pending') {
+            toast({
+              title: 'Simulation: Admin Notified',
+              description: 'Your event is live! It has been submitted for sharing approval.',
+            });
+          }
           router.push(newStatus === 'draft' ? '/profile' : '/find-events');
         }
     } catch (error) {

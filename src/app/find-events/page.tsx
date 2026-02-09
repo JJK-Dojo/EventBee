@@ -16,12 +16,12 @@ export default function FindEventsPage() {
   const [activeFilters, setActiveFilters] = useState<FilterState | null>(null);
   const firestore = useFirestore();
 
-  const publishedEventsQuery = useMemoFirebase(() => {
+  const visibleEventsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'events'), where('status', '==', 'published'));
+    return query(collection(firestore, 'events'), where('status', 'in', ['published', 'pending']));
   }, [firestore]);
 
-  const { data: allEvents, isLoading } = useCollection<Event>(publishedEventsQuery);
+  const { data: allEvents, isLoading } = useCollection<Event>(visibleEventsQuery);
 
   const filteredEvents = useMemo(() => {
     if (!allEvents) return [];

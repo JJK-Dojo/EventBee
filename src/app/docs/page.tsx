@@ -108,7 +108,7 @@ export default function DocsPage() {
                           <ul className="list-disc pl-5 text-sm space-y-1">
                             <li>Stores profile info (name, email, photo).</li>
                             <li>Manages authentication credentials.</li>
-                            <li>Assigned a role for permission control (basic, admin).</li>
+                            <li>Assigned a role for permission control (user, admin, owner).</li>
                           </ul>
                         </CardContent>
                       </Card>
@@ -121,7 +121,7 @@ export default function DocsPage() {
                           <ul className="list-disc pl-5 text-sm space-y-1">
                             <li>Contains all event details (title, date, location).</li>
                             <li>Linked to a creator (User) via `userId`.</li>
-                            <li>Has a `status` for the moderation workflow.</li>
+                            <li>Has a `status` for the moderation workflow (`pending`, `published`, `draft`, `denied`).</li>
                           </ul>
                         </CardContent>
                       </Card>
@@ -228,9 +228,10 @@ export default function DocsPage() {
                     <div>
                         <h3 className="font-semibold text-lg mb-3">User Roles &amp; Permissions</h3>
                         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                            <li><b>Guest (Unauthenticated)</b>: Can view the landing page and event detail pages. Must log in or sign up to interact further.</li>
-                            <li><b>User (Authenticated)</b>: Can create, edit, and manage their own events. Can access their dashboard and profile.</li>
-                            <li><b>Admin (Authenticated)</b>: Has all user permissions, plus access to the admin review panel, user management, and other developer pages.</li>
+                            <li><b>Guest (Unauthenticated)</b>: Can view the landing page and public event detail pages.</li>
+                            <li><b>User (Authenticated)</b>: Can create, edit, and manage their own events.</li>
+                            <li><b>Admin (Authenticated)</b>: Has all user permissions, plus access to the admin review panel to approve/deny events and manage user roles.</li>
+                            <li><b>Owner (Authenticated)</b>: Has all admin permissions, plus access to global application settings.</li>
                         </ul>
                     </div>
                     <Separator/>
@@ -239,11 +240,11 @@ export default function DocsPage() {
                         <div className="space-y-4">
                             <FlowStep title="Sign Up / Log In" description="User creates an account or logs in." />
                             <FlowStep title="Navigate to Create Event" description="User clicks the 'Create Event' button in the header." />
-                            <FlowStep title="Fill Form" description="User provides event details like title, date, location, and uploads an image." />
-                            <FlowStep title="Save Event" description="User saves the event. If visibility is 'Public', status becomes 'pending'; if 'Private', status is 'draft'." />
-                            <FlowStep title="Admin Review" description="If 'pending', an admin views the event in the '/admin' panel." />
-                            <FlowStep title="Approval / Denial" description="Admin approves (status -&gt; 'published') or denies (status -&gt; 'denied') the event." />
-                            <FlowStep title="Event is Live" description="If approved, the event appears on the 'Find Events' page and landing page." />
+                            <FlowStep title="Fill Form & Save" description="User provides event details. If visibility is 'Public', status becomes 'pending'; if 'Private', status is 'draft'." />
+                            <FlowStep title="Event is Live (Conditionally)" description="The 'pending' event is immediately visible on public pages, but with sharing features disabled." />
+                            <FlowStep title="Admin Review" description="An admin views the 'pending' event in the '/admin' panel to review it for sharing." />
+                            <FlowStep title="Approval / Denial" description="Admin approves (status -> 'published') or denies (status -> 'denied') the event." />
+                            <FlowStep title="Sharing Enabled" description="If approved, sharing features (Email, WhatsApp) are enabled on the event page." />
                              <FlowStep title="User Revision" description="If denied, the user can edit and resubmit their event from their profile page." />
                         </div>
                     </div>
@@ -272,8 +273,9 @@ export default function DocsPage() {
                     <h3 className="font-semibold mb-2 text-base">Firestore Data Structure</h3>
                     <p className="text-muted-foreground mb-2">The database is structured to be simple, scalable, and secure.</p>
                      <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                        <li><b>/users/{'userId'}</b>: Stores public and private profile information for each user. Rules are configured so a user can only read and write their own document.</li>
-                        <li><b>/events/{'eventId'}</b>: Stores all event documents. These are publicly readable so anyone can discover events. Write access (create, update, delete) is restricted to the user who created the event (`isOwner` check).</li>
+                        <li><b>/users/{'userId'}</b>: Stores profile information for each user. Security rules ensure a user can only read and write their own document.</li>
+                        <li><b>/events/{'eventId'}</b>: Stores all event documents. These are publicly readable. Write access (create, update, delete) is restricted to the user who created the event.</li>
+                        <li><b>/settings/global</b>: A special document to hold global application settings, only modifiable by the `Owner`.</li>
                     </ul>
                   </div>
                   <Separator />
@@ -282,8 +284,8 @@ export default function DocsPage() {
                     <p className="text-muted-foreground mb-2">The rules are designed with a "secure by default" principle.</p>
                      <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                         <li><b className="text-foreground">Public Read, Private Write:</b> Event data is public for discovery, but all user data and all write operations are authenticated and authorized.</li>
-                        <li><b className="text-foreground">Ownership Model:</b> A user can only modify content they own. This is enforced by comparing `request.auth.uid` with the `userId` field stored inside each event document.</li>
-                        <li><b className="text-foreground">No `get()` in Rules:</b> The `userId` is denormalized and stored on each event to avoid slow and costly `get()` calls within security rules, making them faster and more secure.</li>
+                        <li><b className="text-foreground">Ownership Model:</b> A user can only modify content they own. This is enforced by comparing `request.auth.uid` with the `userId` field stored inside each resource (e.g., an event document).</li>
+                        <li><b className="text-foreground">Denormalization for Speed:</b> To avoid slow and insecure `get()` calls within security rules, critical data like the event creator's `userId` is denormalized (copied) directly onto the event document itself.</li>
                     </ul>
                   </div>
               </AccordionContent>

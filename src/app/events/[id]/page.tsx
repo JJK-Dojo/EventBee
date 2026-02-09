@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Edit,
   Mail,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -44,6 +45,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -281,26 +283,36 @@ View more details here: ${window.location.href}
                 </CardContent>
               </Card>
 
-              <div className="grid grid-cols-1 gap-2">
-                <Button
-                  size="lg"
-                  className="w-full"
-                  variant="outline"
-                  onClick={() => setIsEmailShareDialogOpen(true)}
-                >
-                  <Mail className="mr-2 h-5 w-5" />
-                  Share on Email
-                </Button>
-                <Button
-                  size="lg"
-                  className="w-full"
-                  variant="outline"
-                  onClick={handleShareClick}
-                >
-                  <MessageSquare className="mr-2 h-5 w-5" />
-                  Share on WhatsApp
-                </Button>
-              </div>
+              {event.status === 'published' ? (
+                <div className="grid grid-cols-1 gap-2">
+                  <Button
+                    size="lg"
+                    className="w-full"
+                    variant="outline"
+                    onClick={() => setIsEmailShareDialogOpen(true)}
+                  >
+                    <Mail className="mr-2 h-5 w-5" />
+                    Share on Email
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="w-full"
+                    variant="outline"
+                    onClick={handleShareClick}
+                  >
+                    <MessageSquare className="mr-2 h-5 w-5" />
+                    Share on WhatsApp
+                  </Button>
+                </div>
+              ) : (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Sharing is Pending Approval</AlertTitle>
+                  <AlertDescription>
+                    This event is live and visible, but sharing features will be enabled once an admin approves it.
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           </div>
         </div>

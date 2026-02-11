@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test",
+    "test": "playwright test && node scripts/analyze.js",
     "lighthouse": "node scripts/lighthouse.js"
   },
   "dependencies": {

@@ -1,42 +1,4 @@
 
-/**
- * LocalLooms Firestore Security Rules
- *
- * Core Philosophy:
- * This ruleset implements a dual-access security model. It strictly protects private user data
- * while enabling public discovery of community content. User profiles are private and can only
- * be accessed by their owners. In contrast, events are public and readable by anyone to
- * facilitate the app's core discovery features, but write access (create, update, delete) is
- * restricted to the event's original creator.
- *
- * Data Structure:
- * The data is organized into two primary top-level collections:
- * 1. /users/{userId}: Stores private user profile information. The document ID matches the
- *    Firebase Auth UID of the user. This collection contains a subcollection for sent emails.
- * 2. /events/{eventId}: Stores public event data. Each event document contains a `userId` field
- *    that denormalizes the creator's identity for efficient authorization.
- *
- * Key Security Decisions:
- * - User Enumeration is Disallowed: Listing the entire /users collection is explicitly forbidden
- *   to protect user privacy and prevent data scraping.
- * - Strict Ownership for Private Data: A user can only access the document tree under their
- *   own /users/{userId} path.
- * - Public Read, Owner-Only Writes: The /events collection is publicly readable to all users
- *   (including unauthenticated ones), but only the authenticated author of an event can modify or
- *   delete it.
- *
- * Denormalization for Authorization:
- * To ensure fast and simple authorization, the `userId` of the event creator is denormalized
- * (copied) directly onto each event document in `/events`. This allows security rules to check
- * for ownership with a direct field lookup, avoiding slow and costly `get()` calls to other
- * collections.
- *
- * Structural Segregation:
- * The security model uses separate top-level collections for private user data (`/users`) and
- * public event data (`/events`). This structural separation is more secure and performant than
- * using a single collection with a 'isPublic' flag, especially for list operations, as it
- * prevents any risk of accidentally exposing private data in public queries.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -45,72 +7,37 @@ service cloud.firestore {
     // Helper Functions
     // ------------------------------------------------------------------------
 
-    /**
-     * Checks if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently authenticated user's UID matches the provided userId.
-     * This is the primary function for validating ownership of a resource.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
     
-    /**
-     * Checks if the requesting user has the 'owner' role.
-     * This is a costly read operation and should be used sparingly on rules
-     * that are not frequently evaluated (e.g., admin-only list/write operations).
-     */
     function isAppOwner() {
       return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
     }
 
-    /**
-     * Checks if the requesting user has 'admin' or 'owner' role.
-     * This is a costly read operation and should be used sparingly.
-     */
     function isAdminOrOwner() {
       let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
       return isSignedIn() && (userRole == 'admin' || userRole == 'owner');
     }
 
-    /**
-    * Checks for ownership on an existing document. Used for update and delete
-    * operations to prevent acting on documents that don't exist.
-    */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
 
-    /**
-     * Validates that a field in an update request is not present or has not changed.
-     * This is crucial for ensuring that users cannot modify critical, immutable fields like 'id' or 'role' on their own profile.
-     */
     function isImmutable(field) {
-      // The field is considered immutable if it's NOT in the incoming request data (`request.resource.data`).
-      // This correctly allows for partial updates where the field is not being modified.
-      // If the field IS in the request data, its new value must equal the existing value (`resource.data`).
       return !(field in request.resource.data) || request.resource.data[field] == resource.data[field];
     }
 
-    /**
-     * Validates required authorization fields for Event document creation.
-     * Enforces that the creator's ID is set correctly and the document ID is consistent.
-     */
     function hasValidEventDataOnCreate(eventId) {
       let incomingData = request.resource.data;
       return incomingData.userId == request.auth.uid
           && incomingData.id == eventId;
     }
 
-    /**
-     * Ensures critical authorization fields for an Event document are not changed.
-     * The creator ID ('userId') and the document 'id' must remain immutable.
-     */
     function hasValidEventDataOnUpdate() {
       return isImmutable('id') && isImmutable('userId');
     }
@@ -120,31 +47,34 @@ service cloud.firestore {
     // Collection Rules
     // ------------------------------------------------------------------------
 
-    /**
-     * @description Manages user profile documents and their subcollections.
-     * @path /users/{userId}
-     */
     match /users/{userId} {
-      // Users can read and write their own profile document.
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // Any authenticated user can create their own user document.
+      allow create: if isOwner(userId);
+
+      // Users can read their own profile. Admins/Owners can read any profile.
+      allow get: if isOwner(userId) || isAdminOrOwner();
+
+      // Admins/Owners can list all users.
+      allow list: if isAdminOrOwner();
+
+      // Users can update their own profile, but cannot change their own role.
+      // Admins/Owners can update any profile (for role changes).
+      allow update: if (isOwner(userId) && isImmutable('role')) || isAdminOrOwner();
+
+      // Only an owner should be able to delete a user.
+      allow delete: if isAppOwner();
 
       // Rule for the 'sentEmails' subcollection.
       match /sentEmails/{emailId} {
-        // Users can read and write documents in their own 'sentEmails' subcollection.
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if isOwner(userId);
       }
 
       // Rule for the 'emails' subcollection.
       match /emails/{emailId} {
-        // Users can read and write documents in their own 'emails' subcollection.
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if isOwner(userId);
       }
     }
 
-    /**
-     * @description Manages event documents. Events are public to read but can only be modified by their creator.
-     * @path /events/{eventId}
-     */
     match /events/{eventId} {
       allow get: if true;
       allow list: if true;
@@ -153,18 +83,10 @@ service cloud.firestore {
       allow delete: if isExistingOwner(resource.data.userId);
     }
 
-    /**
-     * @description Manages global settings. Can only be read and modified by the App Owner.
-     * @path /settings/{settingId}
-     */
     match /settings/{settingId} {
         allow read, write: if isAppOwner();
     }
 
-    /**
-     * @description Manages test reports. Only admins or owners can read/write.
-     * @path /testReports/{reportId}
-     */
     match /testReports/{reportId} {
       allow read, write, list: if isAdminOrOwner();
     }

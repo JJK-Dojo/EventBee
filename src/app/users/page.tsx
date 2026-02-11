@@ -48,12 +48,16 @@ import {
 import { collection, doc, updateDoc } from 'firebase/firestore';
 
 const roleOptions = [
+  { value: 'viewer', label: 'Viewer' },
+  { value: 'tester', label: 'Tester' },
   { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
   { value: 'owner', label: 'Owner' },
 ];
 
 const roleBadges: Record<string, React.ReactNode> = {
+  viewer: <Badge variant="outline">Viewer</Badge>,
+  tester: <Badge variant="outline" className="border-purple-500 text-purple-500">Tester</Badge>,
   user: <Badge variant="secondary">User</Badge>,
   admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
   owner: <Badge variant="destructive">Owner</Badge>,

@@ -70,6 +70,15 @@ service cloud.firestore {
     }
 
     /**
+     * Checks if the requesting user has 'admin' or 'owner' role.
+     * This is a costly read operation and should be used sparingly.
+     */
+    function isAdminOrOwner() {
+      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return isSignedIn() && (userRole == 'admin' || userRole == 'owner');
+    }
+
+    /**
     * Checks for ownership on an existing document. Used for update and delete
     * operations to prevent acting on documents that don't exist.
     */
@@ -150,6 +159,14 @@ service cloud.firestore {
      */
     match /settings/{settingId} {
         allow read, write: if isAppOwner();
+    }
+
+    /**
+     * @description Manages test reports. Only admins or owners can read/write.
+     * @path /testReports/{reportId}
+     */
+    match /testReports/{reportId} {
+      allow read, write: if isAdminOrOwner();
     }
   }
 }

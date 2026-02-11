@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, type ReactNode } from 'react';
+import React, { useMemo, type ReactNode, useEffect } from 'react';
 import { FirebaseProvider } from '@/firebase/provider';
 import { initializeFirebase } from '@/firebase';
 import { firebaseConfig } from './config';
@@ -40,6 +40,18 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
     if (!isConfigured) return null;
     return initializeFirebase();
   }, [isConfigured]);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js').then(registration => {
+          console.log('Service Worker registered with scope:', registration.scope);
+        }).catch(error => {
+          console.error('Service Worker registration failed:', error);
+        });
+      });
+    }
+  }, []);
 
   if (!isConfigured || !firebaseServices) {
     // If not configured, show a prominent error message and don't render the rest of the app.

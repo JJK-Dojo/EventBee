@@ -73,11 +73,11 @@ export default function PortalQAPage() {
                 description: `Report ID: ${result.data.reportId}.`,
             });
         } catch (error: any) {
-            console.error("Cloud function error:", error);
+            console.error("RunTests failed:", error.details?.message || error.message || error);
             toast({
                 variant: 'destructive',
                 title: 'Test Run Failed',
-                description: error.details?.message || error.message || 'An unknown error occurred.',
+                description: error.details?.message || error.message || 'An unknown error occurred. Check the console for details.',
             });
         } finally {
             await loadReports();

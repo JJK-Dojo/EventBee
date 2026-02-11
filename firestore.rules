@@ -166,7 +166,7 @@ service cloud.firestore {
      * @path /testReports/{reportId}
      */
     match /testReports/{reportId} {
-      allow read, write: if isAdminOrOwner();
+      allow read, write, list: if isAdminOrOwner();
     }
   }
 }

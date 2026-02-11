@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Header from '@/components/header';
@@ -91,6 +92,12 @@ export const allAppPages = [
     title: 'In-App Mailer',
     description: 'An internal email client to compose and log sent emails.',
     fields: ['To, CC, BCC', 'Subject', 'Body', 'Send Button', 'Sent Items List']
+  },
+  { 
+    href: '/portal-qa', 
+    title: 'Portal QA', 
+    description: 'A page to run automated Playwright and Lighthouse tests via a Cloud Function.',
+    fields: ['Run Tests Button', 'Test Reports List']
   },
   { 
     href: '/profile', 

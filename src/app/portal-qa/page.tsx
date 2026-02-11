@@ -5,33 +5,39 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { getFunctions, httpsCallable, HttpsCallableResult } from 'firebase/functions';
 import { useFirestore, useFirebaseApp } from '@/firebase';
 import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
-import { LoaderCircle, Rocket, List, FileText } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { LoaderCircle, Rocket, List, ExternalLink, Activity } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 type TestReport = {
     id: string;
-    time: string | Timestamp;
-    log: string;
-    stderr?: string;
+    time: Timestamp;
+    status: 'Success' | 'Failure';
+    playwrightReportUrl: string | null;
+    lighthouseReportUrl: string | null;
+    rawLog: string;
+    errorLog?: string;
 };
 
 export default function PortalQAPage() {
     const app = useFirebaseApp();
-    const functions = getFunctions(app, 'us-central1'); // Specify region if needed
+    const functions = getFunctions(app, 'us-central1');
     const firestore = useFirestore();
     const { toast } = useToast();
     
     const [isLoading, setIsLoading] = useState(false);
+    const [isFetchingReports, setIsFetchingReports] = useState(true);
     const [reports, setReports] = useState<TestReport[]>([]);
     
     const runTests = httpsCallable(functions, 'runPortalTests');
 
     const loadReports = useCallback(async () => {
         if (!firestore) return;
+        setIsFetchingReports(true);
         try {
             const reportsQuery = query(collection(firestore, "testReports"), orderBy("time", "desc"));
             const snap = await getDocs(reportsQuery);
@@ -44,6 +50,8 @@ export default function PortalQAPage() {
                 title: 'Failed to load reports',
                 description: 'Could not fetch test reports from Firestore.'
             });
+        } finally {
+            setIsFetchingReports(false);
         }
     }, [firestore, toast]);
 
@@ -55,21 +63,21 @@ export default function PortalQAPage() {
         setIsLoading(true);
         toast({
             title: 'Test run initiated...',
-            description: 'This process can take a minute. The report list will refresh upon completion.',
-            duration: 5000,
+            description: 'This process can take up to 5 minutes. The report list will refresh upon completion.',
+            duration: 10000,
         });
         try {
-            const result: HttpsCallableResult<any> = await runTests();
+            const result = await runTests() as HttpsCallableResult<any>;
             toast({
-                title: 'Tests Completed!',
-                description: `Report saved successfully. ID: ${result.data.reportId}`,
+                title: 'Tests Completed Successfully!',
+                description: `Report ID: ${result.data.reportId}.`,
             });
         } catch (error: any) {
             console.error("Cloud function error:", error);
             toast({
                 variant: 'destructive',
                 title: 'Test Run Failed',
-                description: error.message || 'An unknown error occurred while running tests.',
+                description: error.details?.message || error.message || 'An unknown error occurred.',
             });
         } finally {
             await loadReports();
@@ -77,11 +85,9 @@ export default function PortalQAPage() {
         }
     };
     
-    const formatTimestamp = (time: string | Timestamp) => {
-        if (time instanceof Timestamp) {
-            return time.toDate().toLocaleString();
-        }
-        return new Date(time).toLocaleString();
+    const formatTimestamp = (time: Timestamp) => {
+        if (!time) return 'N/A';
+        return time.toDate().toLocaleString();
     };
 
     return (
@@ -96,7 +102,7 @@ export default function PortalQAPage() {
                                 Automated Portal QA
                             </CardTitle>
                             <CardDescription>
-                                Run end-to-end Playwright tests and Lighthouse performance audits on demand using a Cloud Function.
+                                Run end-to-end Playwright tests and Lighthouse performance audits on demand using a Cloud Function. Reports are saved to Firebase Storage.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -111,7 +117,7 @@ export default function PortalQAPage() {
                         </CardContent>
                         <CardFooter>
                             <p className="text-xs text-muted-foreground">
-                                This will trigger the `runPortalTests` Cloud Function.
+                                This will trigger the `runPortalTests` Cloud Function, which may take several minutes.
                             </p>
                         </CardFooter>
                     </Card>
@@ -127,7 +133,11 @@ export default function PortalQAPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {reports.length === 0 && !isLoading ? (
+                            {isFetchingReports ? (
+                                <div className="flex items-center justify-center py-12">
+                                    <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
+                                </div>
+                            ) : reports.length === 0 ? (
                                 <div className="py-12 text-center rounded-lg border-2 border-dashed">
                                     <p className="text-lg font-semibold">No reports found</p>
                                     <p className="text-muted-foreground">
@@ -135,32 +145,49 @@ export default function PortalQAPage() {
                                     </p>
                                 </div>
                             ) : (
-                               <div className="space-y-3">
+                               <div className="space-y-4">
                                    {reports.map(report => (
-                                     <Dialog key={report.id}>
-                                         <DialogTrigger asChild>
-                                             <div className="flex items-center justify-between rounded-lg border p-4 cursor-pointer hover:bg-muted/50 transition-colors">
-                                                 <div className="flex items-center gap-3">
-                                                     <FileText className="h-5 w-5 text-muted-foreground"/>
-                                                     <div>
-                                                        <p className="font-semibold">Test Report</p>
-                                                        <p className="text-sm text-muted-foreground">{formatTimestamp(report.time)}</p>
-                                                     </div>
-                                                 </div>
-                                                 <Button variant="outline" size="sm">View Log</Button>
+                                     <Card key={report.id} className="p-4">
+                                         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                                             <div className="flex items-center gap-4">
+                                                {report.status === 'Success' ? 
+                                                    <Badge>Success</Badge> : 
+                                                    <Badge variant="destructive">Failure</Badge>
+                                                }
+                                                <p className="text-sm text-muted-foreground">{formatTimestamp(report.time)}</p>
                                              </div>
-                                         </DialogTrigger>
-                                         <DialogContent className="max-w-4xl">
-                                             <DialogHeader>
-                                                 <DialogTitle>Test Log - {formatTimestamp(report.time)}</DialogTitle>
-                                                 <DialogDescription>Full output from the `npm run qa` command.</DialogDescription>
-                                             </DialogHeader>
-                                             <pre className="mt-4 h-[60vh] w-full overflow-auto whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-sm">
-                                                 <code>{report.log}</code>
-                                                 {report.stderr && <><hr className="my-4" /><strong>Errors/Warnings:</strong><br/>{report.stderr}</>}
-                                             </pre>
-                                         </DialogContent>
-                                     </Dialog>
+                                             <div className="flex items-center gap-2">
+                                                {report.playwrightReportUrl && (
+                                                     <Button asChild variant="outline" size="sm">
+                                                        <a href={report.playwrightReportUrl} target="_blank" rel="noopener noreferrer">
+                                                            Playwright Report <ExternalLink className="ml-2 h-4 w-4"/>
+                                                        </a>
+                                                     </Button>
+                                                )}
+                                                {report.lighthouseReportUrl && (
+                                                     <Button asChild variant="outline" size="sm">
+                                                        <a href={report.lighthouseReportUrl} target="_blank" rel="noopener noreferrer">
+                                                            Lighthouse Report <ExternalLink className="ml-2 h-4 w-4"/>
+                                                        </a>
+                                                     </Button>
+                                                )}
+                                                <Dialog>
+                                                    <DialogTrigger asChild>
+                                                        <Button variant="ghost" size="sm"><Activity className="mr-2 h-4 w-4" /> View Raw Log</Button>
+                                                    </DialogTrigger>
+                                                    <DialogContent className="max-w-4xl">
+                                                        <DialogHeader>
+                                                            <DialogTitle>Test Log - {formatTimestamp(report.time)}</DialogTitle>
+                                                        </DialogHeader>
+                                                        <pre className="mt-4 h-[60vh] w-full overflow-auto whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-sm">
+                                                            <code>{report.rawLog || 'No stdout log.'}</code>
+                                                            {report.errorLog && <><hr className="my-4" /><strong>Errors/Warnings:</strong><br/>{report.errorLog}</>}
+                                                        </pre>
+                                                    </DialogContent>
+                                                </Dialog>
+                                             </div>
+                                         </div>
+                                     </Card>
                                    ))}
                                </div>
                             )}

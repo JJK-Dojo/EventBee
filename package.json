@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "lighthouse": "node scripts/lighthouse.js"
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.0.0",
@@ -62,6 +63,8 @@
     "@types/node": "^20",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
+    "chrome-launcher": "^1.1.0",
+    "lighthouse": "^12.1.0",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"

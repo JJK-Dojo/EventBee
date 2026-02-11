@@ -7,7 +7,11 @@
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "postinstall": "npx playwright install"
+    "postinstall": "npx playwright install",
+    "test": "playwright test",
+    "lighthouse": "node scripts/lighthouse.js",
+    "analyze": "node scripts/analyze.js",
+    "qa": "npm run test && npm run lighthouse && npm run analyze"
   },
   "engines": {
     "node": "18"
@@ -15,13 +19,13 @@
   "main": "index.js",
   "dependencies": {
     "firebase-admin": "^12.0.0",
-    "firebase-functions": "^5.0.0"
-  },
-  "devDependencies": {
+    "firebase-functions": "^5.0.0",
     "@playwright/test": "^1.45.1",
     "chrome-launcher": "^1.1.0",
-    "firebase-functions-test": "^3.1.0",
     "lighthouse": "^12.1.0"
+  },
+  "devDependencies": {
+    "firebase-functions-test": "^3.1.0"
   },
   "private": true
 }

@@ -3,7 +3,7 @@
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore, doc, getDoc, setDoc, FirestoreError } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged, getRedirectResult } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
@@ -77,7 +77,12 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
 
-    setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
+    // Handle the redirect result from Google Sign-In on page load.
+    // This completes the sign-in flow and catches any errors.
+    getRedirectResult(auth).catch((error) => {
+        console.error("Error from sign-in redirect:", error);
+        setUserAuthState(prevState => ({ ...prevState, userError: error, isUserLoading: false }));
+    });
 
     const unsubscribe = onAuthStateChanged(
       auth,
@@ -137,7 +142,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
         } catch (e: any) {
              if (e.code === 'permission-denied' && firebaseUser) {
                 const permissionError = new FirestorePermissionError({
-                    path: `users/${firebaseUser.uid}`,
+                    path: `users/${'firebaseUser.uid'}`,
                     operation: 'get',
                 });
                 errorEmitter.emit('permission-error', permissionError);

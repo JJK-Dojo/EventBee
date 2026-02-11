@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   updateProfile,
@@ -76,10 +75,10 @@ export function useSignInWithGoogle() {
             const provider = new GoogleAuthProvider();
             provider.addScope('profile');
             provider.addScope('email');
-            // This will redirect the user. Profile creation is now handled
-            // by the onAuthStateChanged listener in FirebaseProvider.
-            await signInWithRedirect(auth, provider);
-            return true; // Indicate that the process has started
+            // Using signInWithPopup for a better desktop experience and to address the error.
+            await signInWithPopup(auth, provider);
+            // After popup succeeds, onAuthStateChanged in FirebaseProvider handles profile creation/update.
+            return true;
         } catch (e: any) {
             setError(e.message);
             return false;

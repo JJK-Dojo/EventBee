@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { getFunctions, httpsCallable, HttpsCallableResult } from 'firebase/functions';
-import { useFirestore, useFirebaseApp } from '@/firebase';
+import { useFirestore, useFirebaseApp, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
 import { LoaderCircle, Rocket, List, ExternalLink, Activity } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -35,24 +35,31 @@ export default function PortalQAPage() {
     
     const runTests = httpsCallable(functions, 'runPortalTests');
 
-    const loadReports = useCallback(async () => {
+    const loadReports = useCallback(() => {
         if (!firestore) return;
         setIsFetchingReports(true);
-        try {
-            const reportsQuery = query(collection(firestore, "testReports"), orderBy("time", "desc"));
-            const snap = await getDocs(reportsQuery);
-            const reportData = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as TestReport));
-            setReports(reportData);
-        } catch (error) {
-            console.error("Error loading reports:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Failed to load reports',
-                description: 'Could not fetch test reports from Firestore.'
+        const reportsQuery = query(collection(firestore, "testReports"), orderBy("time", "desc"));
+
+        getDocs(reportsQuery)
+            .then((snap) => {
+                const reportData = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as TestReport));
+                setReports(reportData);
+                setIsFetchingReports(false);
+            })
+            .catch((serverError) => {
+                const permissionError = new FirestorePermissionError({
+                    path: 'testReports',
+                    operation: 'list',
+                });
+                errorEmitter.emit('permission-error', permissionError);
+
+                toast({
+                    variant: 'destructive',
+                    title: 'Failed to load reports',
+                    description: 'You may not have permission to view reports.'
+                });
+                setIsFetchingReports(false);
             });
-        } finally {
-            setIsFetchingReports(false);
-        }
     }, [firestore, toast]);
 
     useEffect(() => {

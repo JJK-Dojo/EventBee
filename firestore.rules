@@ -20,8 +20,16 @@ service cloud.firestore {
     }
 
     function isAdminOrOwner() {
+      // Check role from the user's document in Firestore.
       let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-      return isSignedIn() && (userRole == 'admin' || userRole == 'owner');
+      
+      // As a fallback for potential data consistency issues, we also check against a hardcoded list of admin emails.
+      // This makes the admin check more robust by using the auth token directly.
+      let isHardcodedAdmin = request.auth.token.email == "jjkalexaskill@gmail.com"
+                          || request.auth.token.email == "3_testuser@gmail.com"
+                          || request.auth.token.email == "ebtestuser_1@gmail.com";
+
+      return isSignedIn() && (userRole == 'admin' || userRole == 'owner' || isHardcodedAdmin);
     }
 
     function isExistingOwner(userId) {

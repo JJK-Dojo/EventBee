@@ -2,7 +2,7 @@
 // Please replace the placeholder object below with your actual Firebase project configuration.
 
 // 1. Go to your Firebase project console: https://console.firebase.google.com/
-// 2. Select your project (bktill09febforpwa-31006202).
+// 2. Select your project (bktill09febforpwa-310062-63311).
 // 3. In Project Settings (gear icon) > General tab, scroll to "Your apps".
 // 4. In the "Firebase SDK snippet" section, select "Config".
 // 5. Copy the 'firebaseConfig' object.

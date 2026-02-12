@@ -16,20 +16,23 @@ service cloud.firestore {
     }
     
     function isAppOwner() {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+      // Safely check for the owner role in the user's document.
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'owner';
     }
 
     function isAdminOrOwner() {
-      // Check role from the user's document in Firestore.
-      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      // Read the user's document
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
       
-      // As a fallback for potential data consistency issues, we also check against a hardcoded list of admin emails.
-      // This makes the admin check more robust by using the auth token directly.
-      let isHardcodedAdmin = request.auth.token.email == "jjkalexaskill@gmail.com"
-                          || request.auth.token.email == "3_testuser@gmail.com"
-                          || request.auth.token.email == "ebtestuser_1@gmail.com";
+      // Safely check if the user has an admin or owner role in their document.
+      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'owner');
+      
+      // As a fallback, check against a hardcoded list of admin emails.
+      // This prevents race conditions where the role isn't yet written to the document on first login.
+      let isHardcodedAdmin = request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"];
 
-      return isSignedIn() && (userRole == 'admin' || userRole == 'owner' || isHardcodedAdmin);
+      return isSignedIn() && (hasAdminRole || isHardcodedAdmin);
     }
 
     function isExistingOwner(userId) {

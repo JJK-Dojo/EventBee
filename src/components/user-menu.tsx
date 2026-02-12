@@ -77,7 +77,12 @@ export function UserMenu({ user }: { user: User | null }) {
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.displayName ?? 'User'}</p>
+            <p className="text-sm font-medium leading-none">
+              {user.displayName ?? 'User'}
+              {(isAdmin || isOwner) && userProfile?.role && (
+                <span className="ml-2 text-xs font-normal capitalize text-muted-foreground">({userProfile.role})</span>
+              )}
+            </p>
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
             </p>

@@ -70,20 +70,16 @@ export function useSignInWithGoogle() {
     const auth = useAuth();
     const [error, setError] = useState<string | null>(null);
 
-    const signInWithGoogle = async () => {
-        try {
-            const provider = new GoogleAuthProvider();
-            provider.addScope('profile');
-            provider.addScope('email');
-            // Using signInWithRedirect is often more robust against popup blockers and on mobile.
-            await signInWithRedirect(auth, provider);
-            // The page will redirect, so this promise might not resolve here.
-            // The result is handled by `getRedirectResult` on page load.
-            return true;
-        } catch (e: any) {
-            setError(e.message);
-            return false;
-        }
+    const signInWithGoogle = () => {
+        const provider = new GoogleAuthProvider();
+        provider.addScope('profile');
+        provider.addScope('email');
+        signInWithRedirect(auth, provider)
+            .catch((e: any) => {
+                // This will only catch immediate errors, not errors after redirect.
+                // Post-redirect errors are handled by getRedirectResult in the provider.
+                setError(e.message);
+            });
     };
     return { signInWithGoogle, error };
 }

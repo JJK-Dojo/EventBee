@@ -33,12 +33,21 @@ export default function LoginPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = useState(false);
     const { user, isUserLoading } = useUser();
+    const { signIn, error: signInError } = useSignInWithEmailAndPassword();
+    const { signInWithGoogle, error: googleError } = useSignInWithGoogle();
 
     useEffect(() => {
         if (!isUserLoading && user) {
             router.push('/dashboard');
         }
     }, [user, isUserLoading, router]);
+
+    useEffect(() => {
+        if (googleError) {
+            toast({ variant: 'destructive', title: 'Google Sign-In Failed', description: googleError });
+            setIsGoogleLoading(false);
+        }
+    }, [googleError, toast]);
 
     const handleSignIn = async () => {
         setIsLoading(true);
@@ -53,20 +62,9 @@ export default function LoginPage() {
         }
     };
 
-    const { signIn, error: signInError } = useSignInWithEmailAndPassword();
-    const { signInWithGoogle, error: googleError } = useSignInWithGoogle();
-
-    const handleGoogleSignIn = async () => {
+    const handleGoogleSignIn = () => {
       setIsGoogleLoading(true);
-      const success = await signInWithGoogle();
-      setIsGoogleLoading(false);
-
-      if (success) {
-          toast({ title: 'Logged In!', description: 'You have successfully signed in with Google.' });
-          router.push('/dashboard');
-      } else if (googleError) {
-          toast({ variant: 'destructive', title: 'Google Sign-In Failed', description: googleError });
-      }
+      signInWithGoogle();
     }
 
   if (isUserLoading || user) {

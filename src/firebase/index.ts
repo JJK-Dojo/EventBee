@@ -29,7 +29,7 @@ export function getSdks(firebaseApp: FirebaseApp) {
           // This is a warning, not a critical error.
           console.warn("Firestore offline persistence could not be enabled, likely due to multiple tabs being open.");
         } else if (err.code == 'unimplemented') {
-          // The browser does not support all features required for persistence.
+          // The browser does not support all of the features required to enable Firestore persistence.
           console.warn("This browser does not support all of the features required to enable Firestore persistence.");
         }
       });
@@ -54,6 +54,5 @@ export * from './provider';
 export * from './client-provider';
 export * from './firestore/use-collection';
 export * from './firestore/use-doc';
-export * from './auth/use-user';
 export * from './errors';
 export * from './error-emitter';

@@ -9,10 +9,10 @@
 // 6. Paste it here to replace the placeholder below, making sure to keep the `export` keyword.
 
 export const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_AUTH_DOMAIN_HERE",
-  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
-  storageBucket: "PASTE_YOUR_STORAGE_BUCKET_HERE",
-  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID_HERE",
-  appId: "PASTE_YOUR_APP_ID_HERE"
+  apiKey: "AIzaSyC7UFvPWWEsfHPljGO9tPvOQY8ZUlC13LM",
+  authDomain: "bktill09febforpwa-310062-63311.firebaseapp.com",
+  projectId: "bktill09febforpwa-310062-63311",
+  storageBucket: "bktill09febforpwa-310062-63311.appspot.com",
+  messagingSenderId: "627280096020",
+  appId: "1:627280096020:web:aa806c223e195005b97001"
 };

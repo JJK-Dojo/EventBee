@@ -7,6 +7,7 @@ import { Auth, User, onAuthStateChanged, getRedirectResult } from 'firebase/auth
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
+import { useToast } from '@/hooks/use-toast';
 
 
 interface FirebaseProviderProps {
@@ -69,6 +70,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     isUserLoading: true, // Start loading until first auth event
     userError: null,
   });
+  const { toast } = useToast();
 
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
@@ -81,6 +83,21 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     // This completes the sign-in flow and catches any errors.
     getRedirectResult(auth).catch((error) => {
         console.error("Error from sign-in redirect:", error);
+        
+        let title = 'Google Sign-In Failed';
+        let description = error.message;
+
+        if (error.code === 'auth/unauthorized-domain') {
+            title = 'Domain Not Authorized';
+            description = "This app's domain must be added to the list of authorized domains in your Firebase project's authentication settings.";
+        }
+
+        toast({
+            variant: 'destructive',
+            title,
+            description,
+        });
+        
         setUserAuthState(prevState => ({ ...prevState, userError: error, isUserLoading: false }));
     });
 
@@ -156,7 +173,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       }
     );
     return () => unsubscribe(); // Cleanup
-  }, [auth, firestore]); // Depends on the auth instance
+  }, [auth, firestore, toast]); // Depends on the auth instance
 
   // Memoize the context value
   const contextValue = useMemo((): FirebaseContextState => {

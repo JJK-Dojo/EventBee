@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "studio-5253197355-71bc8"
-  }
+    "default": "studio-5253197355-71bc8",
+    "defaultPWA": "bktill09febforpwa-310062-63311"
+  },
+  "targets": {},
+  "etags": {}
 }

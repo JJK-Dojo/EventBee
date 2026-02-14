@@ -88,14 +88,16 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
         let description = error.message;
 
         if (error.code === 'auth/unauthorized-domain') {
-            title = 'Domain Not Authorized';
-            description = "This app's domain must be added to the list of authorized domains in your Firebase project's authentication settings.";
+            title = 'CONFIGURATION ERROR: Domain Not Authorized';
+            const domain = window.location.host;
+            description = `Your Firebase project has not authorized this domain. YOU MUST add the following domain to the 'Authorized domains' list in your Firebase Authentication settings: ${domain}`;
         }
 
         toast({
             variant: 'destructive',
             title,
             description,
+            duration: 15000,
         });
         
         setUserAuthState(prevState => ({ ...prevState, userError: error, isUserLoading: false }));

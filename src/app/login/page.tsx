@@ -44,7 +44,11 @@ export default function LoginPage() {
 
     useEffect(() => {
         if (googleError) {
-            toast({ variant: 'destructive', title: 'Google Sign-In Failed', description: googleError });
+            toast({ 
+                variant: 'destructive', 
+                title: 'Google Sign-In Failed', 
+                description: `An immediate error occurred: ${googleError}`
+            });
             setIsGoogleLoading(false);
         }
     }, [googleError, toast]);

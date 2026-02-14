@@ -49,7 +49,11 @@ export default function SignupPage() {
 
    useEffect(() => {
         if (googleError) {
-            toast({ variant: 'destructive', title: 'Google Sign-Up Failed', description: googleError });
+            toast({ 
+                variant: 'destructive', 
+                title: 'Google Sign-Up Failed', 
+                description: `An immediate error occurred: ${googleError}` 
+            });
             setIsGoogleLoading(false);
         }
     }, [googleError, toast]);

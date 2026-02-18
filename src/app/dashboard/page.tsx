@@ -1,8 +1,7 @@
-
 'use client';
 
 import Image from 'next/image';
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -24,7 +23,8 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/lib/types';
-import { useUser, useUserEvents } from '@/firebase';
+import { useUser } from '@/firebase';
+import { useUserEvents } from '@/firebase/firestore/use-user-events';
 
 function EventListItem({ event }: { event: Event }) {
     return (
@@ -76,6 +76,12 @@ export default function DashboardPage() {
     const { user, isUserLoading } = useUser();
     const { data: userEvents, isLoading: areEventsLoading } = useUserEvents(user?.uid);
     
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.push('/login');
+        }
+    }, [isUserLoading, user, router]);
+
     const isLoading = isUserLoading || areEventsLoading;
 
     const recentEvents = useMemo(() => {
@@ -90,7 +96,7 @@ export default function DashboardPage() {
             .slice(0, 10);
     }, [userEvents]);
 
-    if (isUserLoading) {
+    if (isLoading || !user) {
         return (
             <div className="flex min-h-screen w-full flex-col bg-background">
                 <Header />
@@ -100,13 +106,6 @@ export default function DashboardPage() {
             </div>
         );
     }
-    
-    if (!user) {
-        // This should be handled by the useUser hook, but as a fallback
-        router.push('/login');
-        return null;
-    }
-
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -146,11 +145,7 @@ export default function DashboardPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                     {isLoading ? (
-                        <div className="py-12 text-center rounded-lg border-2 border-dashed">
-                            <p>Loading your events...</p>
-                        </div>
-                     ) : recentEvents.length > 0 ? (
+                     {recentEvents.length > 0 ? (
                         <div className="space-y-4">
                         {recentEvents.map((event) => (
                           <EventListItem key={event.id} event={event} />

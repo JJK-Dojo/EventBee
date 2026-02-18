@@ -16,15 +16,25 @@ service cloud.firestore {
     }
     
     function isAppOwner() {
-      // Hardcoding the app owner to a specific email to prevent recursive security rule errors.
-      // For a production app, this should be handled with Firebase custom claims.
-      return isSignedIn() && request.auth.token.email == "jjkalexaskill@gmail.com";
+      // A user is an owner if their email is hardcoded OR their user document has the 'owner' role.
+      // The email check is first to short-circuit the rule for the primary owner, avoiding a recursive read.
+      return isSignedIn() && (
+        (request.auth.token.email == "jjkalexaskill@gmail.com") ||
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner')
+      );
     }
 
     function isAdminOrOwner() {
-      // Checking against a hardcoded list of admins/owners to prevent recursive errors.
-      // This is a reliable method for development.
-      return isSignedIn() && request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"];
+      // A user is an admin/owner if their email is hardcoded OR their user document has the correct role.
+      // The email check is first to short-circuit the rule for privileged users, avoiding a recursive read.
+      return isSignedIn() && (
+        (request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"]) ||
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'owner'])
+      );
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
     }
 
     function isImmutable(field) {
@@ -78,8 +88,8 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true;
       allow create: if isSignedIn() && hasValidEventDataOnCreate(eventId);
-      allow update: if isOwner(resource.data.userId) && hasValidEventDataOnUpdate();
-      allow delete: if isOwner(resource.data.userId);
+      allow update: if isExistingOwner(resource.data.userId) && hasValidEventDataOnUpdate();
+      allow delete: if isExistingOwner(resource.data.userId);
     }
 
     match /settings/{settingId} {

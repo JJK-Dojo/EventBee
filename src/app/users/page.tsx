@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -61,6 +60,7 @@ const roleBadges: Record<string, React.ReactNode> = {
   user: <Badge variant="secondary">User</Badge>,
   admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
   owner: <Badge variant="destructive">Owner</Badge>,
+  '': <Badge variant="secondary">User</Badge>, // Fallback for undefined/empty role
 };
 
 export default function UsersPage() {

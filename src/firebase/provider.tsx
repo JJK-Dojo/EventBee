@@ -3,7 +3,7 @@
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore, doc, getDoc, setDoc, FirestoreError } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged, getRedirectResult } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
@@ -78,30 +78,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth or Firestore service not provided.") });
       return;
     }
-
-    // Handle the redirect result from Google Sign-In on page load.
-    // This completes the sign-in flow and catches any errors.
-    getRedirectResult(auth).catch((error) => {
-        console.error("Error from sign-in redirect:", error);
-        
-        let title = 'Google Sign-In Failed';
-        let description = error.message;
-
-        if (error.code === 'auth/unauthorized-domain') {
-            title = 'Domain Not Authorized';
-            const domain = window.location.host;
-            description = `The domain "${domain}" must be added to the list of authorized domains in your Firebase project's authentication settings.`;
-        }
-
-        toast({
-            variant: 'destructive',
-            title,
-            description,
-            duration: 10000,
-        });
-        
-        setUserAuthState(prevState => ({ ...prevState, userError: error, isUserLoading: false }));
-    });
 
     const unsubscribe = onAuthStateChanged(
       auth,

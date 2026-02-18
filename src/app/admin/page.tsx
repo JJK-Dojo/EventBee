@@ -177,11 +177,7 @@ export default function AdminPage() {
             
             updateDoc(eventDocRef, updateData)
                 .then(() => {
-                    toast({ title: "Event Approved", description: `"${eventToUpdate.title}" has been published and sharing is now enabled.` });
-                    toast({
-                        title: 'Simulation: Emails Sent',
-                        description: `Creator and admin have been notified of approval for "${eventToUpdate.title}".`,
-                    });
+                    toast({ title: "Event Approved", description: `"${eventToUpdate.title}" has been published.` });
                 })
                 .catch((serverError) => {
                     const permissionError = new FirestorePermissionError({
@@ -203,11 +199,6 @@ export default function AdminPage() {
             updateDoc(eventDocRef, updateData)
                  .then(() => {
                     toast({ variant: "destructive", title: "Event Denied", description: `"${eventToUpdate.title}" has been denied.` });
-                    toast({
-                        variant: 'destructive',
-                        title: 'Simulation: Emails Sent',
-                        description: `Creator and admin have been notified of denial for "${eventToUpdate.title}".`,
-                    });
                 })
                 .catch((serverError) => {
                     const permissionError = new FirestorePermissionError({
@@ -254,7 +245,7 @@ export default function AdminPage() {
                                 </Button>
                             ) : (
                                 <Button asChild className="mt-4">
-                                    <a href="/login">Go to Login</a>
+                                    <a href="/">Go to Login</a>
                                 </Button>
                             )}
                         </CardContent>

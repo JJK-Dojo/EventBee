@@ -1,178 +1,142 @@
-
 'use client';
-
-import React, { useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import type { Event } from '@/lib/types';
-import EventCardMini from '@/components/event-card-mini';
-import FeaturedEventCard from '@/components/featured-event-card';
-import { Search, PlusCircle } from 'lucide-react';
-import { collection, query, where } from 'firebase/firestore';
-import Header from '@/components/header';
 import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
-import Autoplay from "embla-carousel-autoplay";
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import Logo from '@/components/logo';
+import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect } from 'react';
+import { useSignInWithEmailAndPassword, useSignInWithGoogle, useUser } from '@/firebase';
+import { LoaderCircle } from 'lucide-react';
 
-export default function LandingPage() {
-  const firestore = useFirestore();
+const GoogleIcon = () => (
+    <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">
+        <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"></path><path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"></path><path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"></path><path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C42.022,35.244,44,30.038,44,24C44,22.659,43.862,21.35,43.611,20.083z"></path>
+    </svg>
+)
 
-  const plugin = useRef(
-    Autoplay({ delay: 5000, stopOnInteraction: true })
-  );
+export default function HomePage() {
+    const router = useRouter();
+    const { toast } = useToast();
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+    const { user, isUserLoading } = useUser();
+    const { signIn, error: signInError } = useSignInWithEmailAndPassword();
+    const { signInWithGoogle, error: googleError } = useSignInWithGoogle();
 
-  const visibleEventsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'events'), where('status', 'in', ['published', 'pending']));
-  }, [firestore]);
+    useEffect(() => {
+        if (!isUserLoading && user) {
+            router.push('/dashboard');
+        }
+    }, [user, isUserLoading, router]);
 
-  const { data: allEvents, isLoading } = useCollection<Event>(visibleEventsQuery);
+    const handleSignIn = async () => {
+        setIsLoading(true);
+        const success = await signIn(email, password);
+        setIsLoading(false);
 
-  const featuredEvents = useMemo(() => {
-    if (!allEvents) return [];
-    return [...allEvents]
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 5);
-  }, [allEvents]);
+        if (success) {
+            toast({ title: 'Logged In!', description: 'You have successfully signed in.' });
+            router.push('/dashboard');
+        } else if (signInError) {
+             toast({ variant: 'destructive', title: 'Login Failed', description: signInError });
+        }
+    };
 
-  const eventsByDate = useMemo(() => {
-    if (!allEvents) return [];
-    return [...allEvents]
-      .filter(event => event.date && new Date(event.date) >= new Date()) // Filter for upcoming events
-      .sort((a, b) => {
-          if (a.date && b.date) {
-            return new Date(a.date).getTime() - new Date(b.date).getTime()
-          }
-          return 0;
-      });
-  }, [allEvents]);
+    const handleGoogleSignIn = async () => {
+      setIsGoogleLoading(true);
+      const success = await signInWithGoogle();
+      setIsGoogleLoading(false);
 
-  const eventsByPublished = useMemo(() => {
-    if (!allEvents) return [];
-    return [...allEvents]
-        .sort((a, b) => {
-            if (a.createdAt && b.createdAt) {
-                return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-            }
-            return 0;
-        });
-  }, [allEvents]);
-
-  const EventList = ({ events }: { events: Event[] }) => {
-    if (isLoading) {
-        return (
-            <div className="space-y-4">
-                {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="flex gap-4">
-                        <Skeleton className="h-20 w-20 rounded-md" />
-                        <div className="space-y-2 flex-1">
-                            <Skeleton className="h-4 w-1/2" />
-                            <Skeleton className="h-4 w-3/4" />
-                            <Skeleton className="h-4 w-1/4" />
-                        </div>
-                    </div>
-                ))}
-            </div>
-        );
+      if (success) {
+          toast({ title: 'Logged In!', description: 'You have successfully signed in with Google.' });
+          router.push('/dashboard');
+      } else if (googleError) {
+          toast({ 
+              variant: 'destructive', 
+              title: 'Google Sign-In Failed', 
+              description: googleError,
+              duration: 15000,
+          });
+      }
     }
 
-    if (events.length === 0) {
-        return (
-            <div className="text-center py-10 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground">No events to display.</p>
-            </div>
-        )
-    }
-
+  if (isUserLoading || user) {
     return (
-        <div className="space-y-4">
-            {events.map((event) => (
-                <EventCardMini key={event.id} event={event} />
-            ))}
+        <div className="flex h-screen items-center justify-center">
+            <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
         </div>
-    );
-  };
-
+    )
+  }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
-      <Header showNavButtons={false} />
-       <main className="flex-1">
-        <div className="container mx-auto px-4 py-8">
-            <div className="mb-12">
-                {isLoading ? (
-                    <Skeleton className="h-[50vh] w-full rounded-lg" />
-                ) : featuredEvents.length > 0 ? (
-                    <Carousel
-                        plugins={[plugin.current]}
-                        className="w-full"
-                        onMouseEnter={plugin.current.stop}
-                        onMouseLeave={plugin.current.reset}
-                    >
-                        <CarouselContent className="-ml-4 h-[50vh]">
-                            {featuredEvents.map((event) => (
-                                <CarouselItem key={event.id} className="pl-4">
-                                    <FeaturedEventCard event={event} />
-                                </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                        <CarouselPrevious className="left-4" />
-                        <CarouselNext className="right-4" />
-                    </Carousel>
-                ) : (
-                    <div className="mb-8 p-6 rounded-lg bg-card border text-center">
-                        <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl font-headline">
-                            Discover Your Next Experience
-                        </h1>
-                        <p className="text-lg text-muted-foreground mb-6">
-                          Your guide to local happenings.
-                        </p>
-                    </div>
-                )}
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader className="text-center">
+          <div className="mb-4 flex justify-center">
+            <Link href="/">
+              <Logo />
+            </Link>
+          </div>
+          <CardTitle className="font-headline text-2xl">Welcome Back!</CardTitle>
+          <CardDescription>
+            Sign in to your account to continue.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isLoading || isGoogleLoading}>
+             {isGoogleLoading ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
+            Sign in with Google
+          </Button>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
             </div>
-            
-            <div className="mb-8 p-6 rounded-lg bg-card border text-center">
-                 <h2 className="mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl font-headline">
-                    Find an Event
-                </h2>
-                <p className="text-lg text-muted-foreground mb-6">
-                  Browse events or create your own.
-                </p>
-                <div className="flex flex-wrap justify-center gap-4">
-                    <Link href="/find-events" passHref>
-                        <Button variant="accent">
-                          <Search className="mr-2 h-5 w-5" />
-                          Find an Event
-                        </Button>
-                    </Link>
-                    <Link href="/create-event" passHref>
-                        <Button variant="accent">
-                          <PlusCircle className="mr-2 h-5 w-5" />
-                          Create an Event
-                        </Button>
-                    </Link>
-                </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">
+                Or continue with
+              </span>
             </div>
-
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-                <div>
-                    <h2 className="text-2xl font-bold font-headline mb-4">Happening Soon</h2>
-                    <EventList events={eventsByDate} />
-                </div>
-                <div>
-                    <h2 className="text-2xl font-bold font-headline mb-4">Recently Added</h2>
-                    <EventList events={eventsByPublished} />
-                </div>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" placeholder="john.doe@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading || isGoogleLoading}/>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="password">Password</Label>
+            <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading || isGoogleLoading} />
+          </div>
+          <Button className="w-full" onClick={handleSignIn} disabled={isLoading || isGoogleLoading}>
+            {isLoading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+            Sign in with Email
+          </Button>
+        </CardContent>
+        <CardFooter className="flex-col gap-4">
+            <div className="text-center text-sm text-muted-foreground">
+              Don&apos;t have an account?{' '}
+              <Link href="/signup" className="underline hover:text-primary">
+                Sign up
+              </Link>
             </div>
-        </div>
-      </main>
+            <p className="text-xs text-muted-foreground">
+              Just browsing?{' '}
+              <Link href="/find-events" className="underline underline-offset-2 hover:text-primary">
+                Continue as guest
+              </Link>
+            </p>
+        </CardFooter>
+      </Card>
     </div>
   );
 }

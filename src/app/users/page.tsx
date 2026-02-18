@@ -18,7 +18,6 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Card,
@@ -49,20 +48,15 @@ import {
 import { collection, doc, updateDoc } from 'firebase/firestore';
 
 const roleOptions = [
-  { value: 'viewer', label: 'Viewer' },
-  { value: 'tester', label: 'Tester' },
   { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
   { value: 'owner', label: 'Owner' },
 ];
 
 const roleBadges: Record<string, React.ReactNode> = {
-  viewer: <Badge variant="outline">Viewer</Badge>,
-  tester: <Badge variant="outline" className="border-purple-500 text-purple-500">Tester</Badge>,
   user: <Badge variant="secondary">User</Badge>,
   admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
   owner: <Badge variant="destructive">Owner</Badge>,
-  '': <Badge variant="secondary">User</Badge>, // Fallback for undefined/empty role
 };
 
 export default function UsersPage() {
@@ -248,9 +242,6 @@ export default function UsersPage() {
             <DialogTitle>
               Edit Role for {selectedUser?.displayName}
             </DialogTitle>
-            <DialogDescription>
-              Select a new role for this user.
-            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">

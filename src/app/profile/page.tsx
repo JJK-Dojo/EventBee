@@ -33,8 +33,7 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/lib/types';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { useUser } from '@/firebase';
-import { useUserEvents } from '@/firebase/firestore/use-user-events';
+import { useUser, useUserEvents } from '@/firebase';
 
 type UserEvent = Event & {
     views: number;
@@ -94,7 +93,7 @@ function EventListItem({ event }: { event: UserEvent }) {
                 {event.title}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                {event.date && `${format(event.date, 'EEE, MMM d, yyyy')} • ${event.location}`}
+                {event.date && `${format(new Date(event.date), 'EEE, MMM d, yyyy')} • ${event.location}`}
                 </p>
 
                 {event.status === 'denied' && event.feedback && (

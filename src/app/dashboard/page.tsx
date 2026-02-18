@@ -24,8 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/lib/types';
-import { useUser } from '@/firebase';
-import { useUserEvents } from '@/firebase/firestore/use-user-events';
+import { useUser, useUserEvents } from '@/firebase';
 
 function EventListItem({ event }: { event: Event }) {
     return (
@@ -54,7 +53,7 @@ function EventListItem({ event }: { event: Event }) {
                                 )}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                {event.createdAt && `Posted ${format(event.createdAt, 'MMM d, h:mm a')}`}
+                                {event.createdAt && `Posted ${format(new Date(event.createdAt), 'MMM d, h:mm a')}`}
                             </p>
                         </div>
                          <Link href={`/events/${event.id}`}>
@@ -62,7 +61,7 @@ function EventListItem({ event }: { event: Event }) {
                                 {event.title}
                             </h3>
                             <p className="text-sm text-muted-foreground">
-                                {event.date && `${format(event.date, 'EEE, MMM d, yyyy')} • ${event.location}`}
+                                {event.date && `${format(new Date(event.date), 'EEE, MMM d, yyyy')} • ${event.location}`}
                             </p>
                         </Link>
                     </div>
@@ -84,7 +83,7 @@ export default function DashboardPage() {
         return [...userEvents]
             .sort((a, b) => {
                 if (a.createdAt && b.createdAt) {
-                    return b.createdAt.getTime() - a.createdAt.getTime();
+                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
                 }
                 return 0;
             })

@@ -15,9 +15,8 @@ import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
-import { useSignInWithEmailAndPassword, useSignInWithGoogle } from '@/firebase/auth/hooks';
+import { useSignInWithEmailAndPassword, useSignInWithGoogle, useUser } from '@/firebase';
 import { LoaderCircle } from 'lucide-react';
-import { useUser } from '@/firebase';
 
 const GoogleIcon = () => (
     <svg className="mr-2 h-4 w-4" viewBox="0 0 48 48">

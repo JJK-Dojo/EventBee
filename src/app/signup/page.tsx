@@ -17,8 +17,7 @@ import { Label } from '@/components/ui/label';
 import Logo from '@/components/logo';
 import { Facebook, Instagram, Twitter, Linkedin, MessageCircle, Ghost, LoaderCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useSignUp, useSignInWithGoogle } from '@/firebase/auth/hooks';
-import { useUser } from '@/firebase';
+import { useSignUp, useSignInWithGoogle, useUser } from '@/firebase';
 
 
 const GoogleIcon = () => (

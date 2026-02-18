@@ -12,10 +12,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { LogIn, LogOut, User as UserIcon, LayoutDashboard, PlusCircle, Shield, BarChart2, Sheet, Database, FlaskConical, Palette, UserPlus, Monitor, Users, BookOpen, Share2, List, ClipboardCheck, Activity, UserCog, Mail, Send, Rocket } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { useSignOut } from '@/firebase/auth/hooks';
+import { useSignOut, useDoc, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useDoc, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
 

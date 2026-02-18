@@ -58,7 +58,21 @@ export function useSignInWithEmailAndPassword() {
       setError(null);
       return true;
     } catch (e: any) {
-      setError(e.message);
+      switch (e.code) {
+        case 'auth/user-not-found':
+        case 'auth/invalid-email':
+          setError("No account found with that email. Would you like to sign up?");
+          break;
+        case 'auth/wrong-password':
+          setError("Incorrect password. Please try again.");
+          break;
+        case 'auth/too-many-requests':
+          setError("Access to this account has been temporarily disabled due to many failed login attempts. You can try again later.");
+          break;
+        default:
+          setError(e.message);
+          break;
+      }
       return false;
     }
   };

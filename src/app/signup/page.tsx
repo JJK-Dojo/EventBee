@@ -57,8 +57,8 @@ export default function SignupPage() {
     setIsLoading(false);
 
     if (success) {
-      toast({ title: 'Account Created!', description: 'You have successfully signed up.' });
-      router.push('/dashboard');
+      toast({ title: 'Account Created!', description: 'Please log in to continue.' });
+      router.push('/login');
     } else if (signUpError) {
       toast({ variant: 'destructive', title: 'Sign Up Failed', description: signUpError });
     }

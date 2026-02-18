@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -35,6 +36,7 @@ export function useSignUp() {
         lastName: profileData.lastName,
         createdAt: new Date().toISOString(),
         role: 'user',
+        status: 'active',
       });
 
       setError(null);
@@ -50,10 +52,24 @@ export function useSignUp() {
 
 export function useSignInWithEmailAndPassword() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const [error, setError] = useState<string | null>(null);
 
   const signIn = async (email: string, password: string) => {
     try {
+      // First, check if the user exists and is active
+      const userQuery = query(collection(firestore, "users"), where("email", "==", email));
+      const userSnap = await getDocs(userQuery);
+      if (userSnap.empty) {
+        setError("No account found with that email. Would you like to sign up?");
+        return false;
+      }
+      const userData = userSnap.docs[0].data();
+      if (userData.status === 'inactive') {
+        setError("Your account is inactive. Please contact an administrator.");
+        return false;
+      }
+
       await signInWithEmailAndPassword(auth, email, password);
       setError(null);
       return true;

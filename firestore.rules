@@ -67,8 +67,8 @@ service cloud.firestore {
       allow list: if isAdminOrOwner();
 
       // Admins/Owners can update any profile (for role changes).
-      // Users can update their own profile, but cannot change their own role.
-      allow update: if isAdminOrOwner() || (isOwner(userId) && isImmutable('role'));
+      // Users can update their own profile, but cannot change their own role or status.
+      allow update: if isAdminOrOwner() || (isOwner(userId) && isImmutable('role') && isImmutable('status'));
 
       // Only an owner should be able to delete a user.
       allow delete: if isAppOwner();

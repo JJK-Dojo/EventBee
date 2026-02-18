@@ -47,18 +47,6 @@ export default function SignupPage() {
         }
     }, [user, router]);
 
-   useEffect(() => {
-        if (googleError) {
-            toast({ 
-                variant: 'destructive', 
-                title: 'Google Sign-Up Failed', 
-                description: googleError,
-                duration: 15000,
-            });
-            setIsGoogleLoading(false);
-        }
-    }, [googleError, toast]);
-
   const handleSignUp = async () => {
     if (!firstName || !lastName) {
       toast({ variant: 'destructive', title: 'Missing Name', description: 'Please enter your first and last name.' });
@@ -76,9 +64,22 @@ export default function SignupPage() {
     }
   };
 
-  const handleGoogleSignIn = () => {
+  const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
-    signInWithGoogle();
+    const success = await signInWithGoogle();
+    setIsGoogleLoading(false);
+
+    if (success) {
+        toast({ title: 'Account Created!', description: 'You have successfully signed up with Google.' });
+        router.push('/dashboard');
+    } else if (googleError) {
+        toast({ 
+            variant: 'destructive', 
+            title: 'Google Sign-Up Failed', 
+            description: googleError,
+            duration: 15000, 
+        });
+    }
   }
 
   if (isUserLoading || user) {

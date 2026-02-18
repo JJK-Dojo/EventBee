@@ -42,18 +42,6 @@ export default function LoginPage() {
         }
     }, [user, isUserLoading, router]);
 
-    useEffect(() => {
-        if (googleError) {
-            toast({ 
-                variant: 'destructive', 
-                title: 'Google Sign-In Failed', 
-                description: googleError,
-                duration: 15000,
-            });
-            setIsGoogleLoading(false);
-        }
-    }, [googleError, toast]);
-
     const handleSignIn = async () => {
         setIsLoading(true);
         const success = await signIn(email, password);
@@ -67,9 +55,22 @@ export default function LoginPage() {
         }
     };
 
-    const handleGoogleSignIn = () => {
+    const handleGoogleSignIn = async () => {
       setIsGoogleLoading(true);
-      signInWithGoogle();
+      const success = await signInWithGoogle();
+      setIsGoogleLoading(false);
+
+      if (success) {
+          toast({ title: 'Logged In!', description: 'You have successfully signed in with Google.' });
+          router.push('/dashboard');
+      } else if (googleError) {
+          toast({ 
+              variant: 'destructive', 
+              title: 'Google Sign-In Failed', 
+              description: googleError,
+              duration: 15000,
+          });
+      }
     }
 
   if (isUserLoading || user) {

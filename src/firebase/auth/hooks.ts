@@ -4,7 +4,7 @@ import { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   updateProfile,
@@ -70,20 +70,24 @@ export function useSignInWithGoogle() {
     const auth = useAuth();
     const [error, setError] = useState<string | null>(null);
 
-    const signInWithGoogle = () => {
+    const signInWithGoogle = async () => {
         const provider = new GoogleAuthProvider();
         provider.addScope('profile');
         provider.addScope('email');
-        signInWithRedirect(auth, provider)
-            .catch((e: any) => {
-                if (e.code === 'auth/unauthorized-domain') {
-                    const domain = window.location.host;
-                    const errorMessage = `CONFIGURATION ERROR: The domain "${domain}" is not authorized. Please add it to the 'Authorized domains' list in your Firebase Authentication settings.`;
-                    setError(errorMessage);
-                } else {
-                    setError(e.message);
-                }
-            });
+        try {
+            await signInWithPopup(auth, provider);
+            setError(null);
+            return true;
+        } catch (e: any) {
+             if (e.code === 'auth/unauthorized-domain') {
+                const domain = window.location.host;
+                const errorMessage = `CONFIGURATION ERROR: The domain "${domain}" is not authorized. Please add it to the 'Authorized domains' list in your Firebase Authentication settings.`;
+                setError(errorMessage);
+            } else {
+                setError(e.message);
+            }
+            return false;
+        }
     };
     return { signInWithGoogle, error };
 }

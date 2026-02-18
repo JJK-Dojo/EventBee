@@ -16,20 +16,15 @@ service cloud.firestore {
     }
     
     function isAppOwner() {
-      // Safely check for the owner role in the user's document.
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'owner';
+      // Hardcoding the app owner to a specific email to prevent recursive security rule errors.
+      // For a production app, this should be handled with Firebase custom claims.
+      return isSignedIn() && request.auth.token.email == "jjkalexaskill@gmail.com";
     }
 
     function isAdminOrOwner() {
-      // Check hardcoded admin list first to short-circuit and avoid recursive get() if possible.
-      let isHardcodedAdmin = request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"];
-
-      // Then check for role in the user's document.
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'owner');
-
-      return isSignedIn() && (isHardcodedAdmin || hasAdminRole);
+      // Checking against a hardcoded list of admins/owners to prevent recursive errors.
+      // This is a reliable method for development.
+      return isSignedIn() && request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"];
     }
 
     function isImmutable(field) {

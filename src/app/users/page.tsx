@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -26,6 +26,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -33,8 +34,9 @@ import { Badge } from '@/components/ui/badge';
 import { Combobox } from '@/components/ui/combobox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, Users, AlertTriangle, Edit, Trash2, UserCheck, UserX } from 'lucide-react';
+import { LoaderCircle, Users, AlertTriangle, Edit, Trash2, UserCheck, UserX, Search } from 'lucide-react';
 import Header from '@/components/header';
 import type { UserProfile } from '@/lib/types';
 import {
@@ -70,6 +72,7 @@ const statusBadges: Record<string, React.ReactNode> = {
     inactive: <Badge variant="destructive">Inactive</Badge>,
 };
 
+const USERS_PER_PAGE = 25;
 
 export default function UsersPage() {
   const { toast } = useToast();
@@ -79,6 +82,8 @@ export default function UsersPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const currentUserProfileRef = useMemoFirebase(() => {
     if (!firestore || !currentUser) return null;
@@ -100,6 +105,24 @@ export default function UsersPage() {
     isLoading: areUsersLoading,
     error: usersError,
   } = useCollection<UserProfile>(usersCollectionRef);
+
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    if (!searchTerm) return users;
+    const lowercasedSearch = searchTerm.toLowerCase();
+    return users.filter(user => 
+        user.displayName?.toLowerCase().includes(lowercasedSearch) ||
+        user.email?.toLowerCase().includes(lowercasedSearch) ||
+        user.role?.toLowerCase().includes(lowercasedSearch)
+    );
+  }, [users, searchTerm]);
+
+  const totalPages = Math.ceil(filteredUsers.length / USERS_PER_PAGE);
+
+  const paginatedUsers = useMemo(() => {
+    const startIndex = (currentPage - 1) * USERS_PER_PAGE;
+    return filteredUsers.slice(startIndex, startIndex + USERS_PER_PAGE);
+  }, [filteredUsers, currentPage]);
 
   const handleOpenEditDialog = (user: UserProfile) => {
     setSelectedUser(user);
@@ -165,6 +188,12 @@ export default function UsersPage() {
             errorEmitter.emit('permission-error', permissionError);
         })
   }
+  
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(event.target.value);
+    setCurrentPage(1); // Reset to first page on new search
+  };
+
 
   const isLoading = isUserLoading || isProfileLoading;
   
@@ -216,6 +245,17 @@ export default function UsersPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <div className="mb-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                  <Input 
+                    placeholder="Search by name, email, or role..."
+                    value={searchTerm}
+                    onChange={handleSearchChange}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
               {areUsersLoading ? (
                 <div className="space-y-2">
                   <Skeleton className="h-12 w-full" />
@@ -238,7 +278,7 @@ export default function UsersPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users?.map((user) => (
+                    {paginatedUsers.map((user) => (
                       <TableRow key={user.uid}>
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -309,6 +349,29 @@ export default function UsersPage() {
                 </Table>
               )}
             </CardContent>
+            <CardFooter className="flex items-center justify-between border-t pt-4">
+              <div className="text-sm text-muted-foreground">
+                Page {currentPage} of {totalPages}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage >= totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </CardFooter>
           </Card>
         </div>
       </main>

@@ -48,7 +48,7 @@
     "firebase": "^10.12.3",
     "genkit": "^1.0.0",
     "lucide-react": "^0.418.0",
-    "next": "15.0.7",
+    "next": "latest",
     "patch-package": "^8.0.0",
     "react": "^18.3.1",
     "react-day-picker": "^9.11.3",

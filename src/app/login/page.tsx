@@ -47,7 +47,8 @@ export default function LoginPage() {
             toast({ 
                 variant: 'destructive', 
                 title: 'Google Sign-In Failed', 
-                description: `An immediate error occurred: ${googleError}`
+                description: googleError,
+                duration: 15000,
             });
             setIsGoogleLoading(false);
         }

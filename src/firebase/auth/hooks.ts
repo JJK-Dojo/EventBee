@@ -76,9 +76,13 @@ export function useSignInWithGoogle() {
         provider.addScope('email');
         signInWithRedirect(auth, provider)
             .catch((e: any) => {
-                // This will only catch immediate errors, not errors after redirect.
-                // Post-redirect errors are handled by getRedirectResult in the provider.
-                setError(e.message);
+                if (e.code === 'auth/unauthorized-domain') {
+                    const domain = window.location.host;
+                    const errorMessage = `CONFIGURATION ERROR: The domain "${domain}" is not authorized. Please add it to the 'Authorized domains' list in your Firebase Authentication settings.`;
+                    setError(errorMessage);
+                } else {
+                    setError(e.message);
+                }
             });
     };
     return { signInWithGoogle, error };

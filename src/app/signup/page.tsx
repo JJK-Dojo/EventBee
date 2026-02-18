@@ -52,7 +52,8 @@ export default function SignupPage() {
             toast({ 
                 variant: 'destructive', 
                 title: 'Google Sign-Up Failed', 
-                description: `An immediate error occurred: ${googleError}` 
+                description: googleError,
+                duration: 15000,
             });
             setIsGoogleLoading(false);
         }

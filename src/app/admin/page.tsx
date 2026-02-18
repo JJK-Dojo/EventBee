@@ -241,11 +241,11 @@ export default function AdminPage() {
                             <p>You must be an administrator to access this page.</p>
                             {currentUser ? (
                                 <Button asChild className="mt-4">
-                                    <a href="/dashboard">Go to Dashboard</a>
+                                    <a href="/user-dashboard">Go to User-dashboard</a>
                                 </Button>
                             ) : (
                                 <Button asChild className="mt-4">
-                                    <a href="/">Go to Login</a>
+                                    <a href="/">Go to User-login</a>
                                 </Button>
                             )}
                         </CardContent>

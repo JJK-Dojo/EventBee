@@ -37,7 +37,7 @@ export default function HomePage() {
 
     useEffect(() => {
         if (!isUserLoading && user) {
-            router.push('/dashboard');
+            router.push('/user-dashboard');
         }
     }, [user, isUserLoading, router]);
 
@@ -48,7 +48,7 @@ export default function HomePage() {
 
         if (success) {
             toast({ title: 'Logged In!', description: 'You have successfully signed in.' });
-            router.push('/dashboard');
+            router.push('/user-dashboard');
         } else if (signInError) {
              toast({ variant: 'destructive', title: 'Login Failed', description: signInError });
         }
@@ -61,7 +61,7 @@ export default function HomePage() {
 
       if (success) {
           toast({ title: 'Logged In!', description: 'You have successfully signed in with Google.' });
-          router.push('/dashboard');
+          router.push('/user-dashboard');
       } else if (googleError) {
           toast({ 
               variant: 'destructive', 

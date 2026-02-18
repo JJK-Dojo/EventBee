@@ -42,7 +42,7 @@ export default function SignupPage() {
 
    useEffect(() => {
         if (user) {
-            router.push('/dashboard');
+            router.push('/user-dashboard');
         }
     }, [user, router]);
 
@@ -70,7 +70,7 @@ export default function SignupPage() {
 
     if (success) {
         toast({ title: 'Account Created!', description: 'You have successfully signed up with Google.' });
-        router.push('/dashboard');
+        router.push('/user-dashboard');
     } else if (googleError) {
         toast({ 
             variant: 'destructive', 
@@ -201,7 +201,7 @@ export default function SignupPage() {
             <div className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
               <Link href="/" className="underline hover:text-primary">
-                Log in
+                User-login
               </Link>
             </div>
         </CardFooter>

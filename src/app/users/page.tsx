@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -44,7 +43,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, Users, AlertTriangle, Edit, MoreHorizontal, UserX, UserCheck, Trash2 } from 'lucide-react';
+import { LoaderCircle, Users, AlertTriangle, Edit, MoreHorizontal, UserX, UserCheck, Trash2, Search } from 'lucide-react';
 import Header from '@/components/header';
 import type { UserProfile } from '@/lib/types';
 import {
@@ -58,6 +57,7 @@ import {
 } from '@/firebase';
 import { collection, doc, updateDoc } from 'firebase/firestore';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 
 const roleOptions = [
   { value: 'user', label: 'User' },
@@ -88,6 +88,10 @@ export default function UsersPage() {
 
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const usersPerPage = 25;
 
   const currentUserProfileRef = useMemoFirebase(() => {
     if (!firestore || !currentUser) return null;
@@ -108,6 +112,25 @@ export default function UsersPage() {
     isLoading: areUsersLoading,
     error: usersError,
   } = useCollection<UserProfile>(usersCollectionRef);
+
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return users.filter(user => 
+        user.status !== 'deleted' &&
+        ((user.displayName?.toLowerCase() || '').includes(lowercasedQuery) ||
+         (user.email?.toLowerCase() || '').includes(lowercasedQuery) ||
+         (user.role?.toLowerCase() || '').includes(lowercasedQuery))
+    );
+  }, [users, searchQuery]);
+
+  const paginatedUsers = useMemo(() => {
+    const startIndex = (currentPage - 1) * usersPerPage;
+    return filteredUsers.slice(startIndex, startIndex + usersPerPage);
+  }, [filteredUsers, currentPage]);
+  
+  const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
+
 
   const handleOpenEditRoleDialog = (user: UserProfile) => {
     setSelectedUser(user);
@@ -199,7 +222,7 @@ export default function UsersPage() {
             <CardContent>
               <p>You do not have permission to view this page.</p>
               <Button asChild className="mt-4">
-                <a href="/dashboard">Go to Dashboard</a>
+                <a href="/user-dashboard">Go to User-dashboard</a>
               </Button>
             </CardContent>
           </Card>
@@ -224,6 +247,20 @@ export default function UsersPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+                <div className="mb-4">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input 
+                            placeholder="Search by name, email, or role..."
+                            value={searchQuery}
+                            onChange={(e) => {
+                                setSearchQuery(e.target.value);
+                                setCurrentPage(1); // Reset to first page on search
+                            }}
+                            className="pl-10"
+                        />
+                    </div>
+                </div>
               {areUsersLoading ? (
                 <div className="space-y-2">
                   <Skeleton className="h-12 w-full" />
@@ -235,6 +272,7 @@ export default function UsersPage() {
                   Error loading users: {usersError.message}
                 </div>
               ) : (
+                <>
                 <Table>
                   <TableCaption>A list of all registered users.</TableCaption>
                   <TableHeader>
@@ -246,7 +284,7 @@ export default function UsersPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users?.filter(user => user.status !== 'deleted').map((user) => (
+                    {paginatedUsers.map((user) => (
                       <TableRow key={user.uid}>
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -303,6 +341,30 @@ export default function UsersPage() {
                     ))}
                   </TableBody>
                 </Table>
+                <div className="flex items-center justify-between space-x-2 py-4">
+                    <div className="text-sm text-muted-foreground">
+                        Page {currentPage} of {totalPages}
+                    </div>
+                    <div className="space-x-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                            disabled={currentPage === 1}
+                        >
+                            Previous
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                            disabled={currentPage === totalPages}
+                        >
+                            Next
+                        </Button>
+                    </div>
+                </div>
+                </>
               )}
             </CardContent>
           </Card>

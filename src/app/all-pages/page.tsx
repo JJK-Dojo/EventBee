@@ -40,7 +40,7 @@ export const allAppPages = [
     fields: ['Title', 'Description', 'Date & Time', 'Location (Country, State, District, Pincode)', 'Category', 'Tags', 'Image Upload', 'Optional Links (Social Media)']
   },
   { 
-    href: '/dashboard', 
+    href: '/user-dashboard', 
     title: 'User Dashboard', 
     description: 'A landing page for authenticated users.',
     fields: ['User Avatar & Name', 'List of Recent Posts', 'Event Status', 'Post Date']
@@ -77,27 +77,21 @@ export const allAppPages = [
   },
   { 
     href: '/', 
-    title: 'Home (Website Preview)', 
-    description: 'The root page, which serves as the public-facing website preview.',
-    fields: ['Event Filters', 'Event Card Grid']
+    title: 'User-login Page', 
+    description: 'The root page, which serves as the application\'s main login screen.',
+    fields: ['Sign in with Google', 'Email/Password fields', 'Sign in Button', 'Sign up Link']
   },
   { 
     href: '/login', 
-    title: 'Login Page', 
-    description: 'Page for users to sign in to their account.',
-    fields: ['Sign in with Google', 'Phone Number Input', 'Sign in with Phone Button']
+    title: 'User-login (Legacy Redirect)', 
+    description: 'A redirect page for old /login links.',
+    fields: []
   },
   {
     href: '/mailer',
     title: 'In-App Mailer',
     description: 'An internal email client to compose and log sent emails.',
     fields: ['To, CC, BCC', 'Subject', 'Body', 'Send Button', 'Sent Items List']
-  },
-  { 
-    href: '/portal-qa', 
-    title: 'Portal QA', 
-    description: 'A page to run automated Playwright and Lighthouse tests via a Cloud Function.',
-    fields: ['Run Tests Button', 'Test Reports List']
   },
   { 
     href: '/profile', 

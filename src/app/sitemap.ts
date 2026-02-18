@@ -7,13 +7,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Dynamic event pages would require access to your event data source here.
   const staticRoutes = [
     '/',
-    '/dashboard',
+    '/user-dashboard',
     '/find-events',
     '/create-event',
     '/profile',
     '/admin',
     '/analytics',
-    '/login',
     '/signup',
     '/share',
   ];

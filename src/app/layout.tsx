@@ -25,8 +25,6 @@ export const metadata: Metadata = {
     template: '%s | EventBee',
   },
   description: 'EventBee: Your event hub.',
-  manifest: '/manifest.json',
-  themeColor: '#29ABE2',
 };
 
 export default function RootLayout({

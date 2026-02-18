@@ -18,7 +18,18 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
+  DialogDescription,
 } from '@/components/ui/dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Card,
   CardContent,
@@ -33,7 +44,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, Users, AlertTriangle, Edit } from 'lucide-react';
+import { LoaderCircle, Users, AlertTriangle, Edit, MoreHorizontal, UserX, UserCheck, Trash2 } from 'lucide-react';
 import Header from '@/components/header';
 import type { UserProfile } from '@/lib/types';
 import {
@@ -46,6 +57,7 @@ import {
   FirestorePermissionError,
 } from '@/firebase';
 import { collection, doc, updateDoc } from 'firebase/firestore';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const roleOptions = [
   { value: 'user', label: 'User' },
@@ -59,12 +71,21 @@ const roleBadges: Record<string, React.ReactNode> = {
   owner: <Badge variant="destructive">Owner</Badge>,
 };
 
+const statusBadges: Record<string, React.ReactNode> = {
+    active: <Badge variant="secondary" className="bg-green-100 text-green-800">Active</Badge>,
+    inactive: <Badge variant="destructive">Inactive</Badge>,
+}
+
 export default function UsersPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user: currentUser, isUserLoading } = useUser();
 
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
+  const [isDeactivateAlertOpen, setIsDeactivateAlertOpen] = useState(false);
+  const [isReactivateAlertOpen, setIsReactivateAlertOpen] = useState(false);
+  const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
+
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
 
@@ -88,10 +109,10 @@ export default function UsersPage() {
     error: usersError,
   } = useCollection<UserProfile>(usersCollectionRef);
 
-  const handleOpenEditDialog = (user: UserProfile) => {
+  const handleOpenEditRoleDialog = (user: UserProfile) => {
     setSelectedUser(user);
     setSelectedRole(user.role || 'user');
-    setIsEditDialogOpen(true);
+    setIsEditRoleDialogOpen(true);
   };
 
   const handleSaveChanges = () => {
@@ -106,8 +127,6 @@ export default function UsersPage() {
           title: 'Success!',
           description: `${selectedUser.displayName}'s role has been updated to ${selectedRole}.`,
         });
-        setIsEditDialogOpen(false);
-        setSelectedUser(null);
       })
       .catch((serverError) => {
         const permissionError = new FirestorePermissionError({
@@ -117,7 +136,43 @@ export default function UsersPage() {
         });
         errorEmitter.emit('permission-error', permissionError);
       });
+    setIsEditRoleDialogOpen(false);
+    setSelectedUser(null);
   };
+
+  const handleUpdateStatus = (status: 'active' | 'inactive' | 'deleted') => {
+    if (!selectedUser || !firestore) return;
+    const userDocRef = doc(firestore, 'users', selectedUser.uid);
+    const updateData = { status: status };
+
+    let actionVerb = status.charAt(0).toUpperCase() + status.slice(1);
+    if (status === 'deleted') actionVerb = 'Deleted';
+    if (status === 'inactive') actionVerb = 'Deactivated';
+    if (status === 'active') actionVerb = 'Reactivated';
+
+    updateDoc(userDocRef, updateData)
+      .then(() => {
+        toast({
+          title: `User ${actionVerb}`,
+          description: `${selectedUser.displayName} has been successfully ${actionVerb.toLowerCase()}.`,
+        });
+      })
+      .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: userDocRef.path,
+            operation: 'update',
+            requestResourceData: updateData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+    
+    // Close all dialogs
+    setIsDeactivateAlertOpen(false);
+    setIsReactivateAlertOpen(false);
+    setIsDeleteAlertOpen(false);
+    setSelectedUser(null);
+};
+
 
   const isLoading = isUserLoading || isProfileLoading;
   
@@ -165,7 +220,7 @@ export default function UsersPage() {
                 User Management
               </CardTitle>
               <CardDescription>
-                View all users and manage their access permissions.
+                View all users and manage their access permissions and status.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -186,11 +241,12 @@ export default function UsersPage() {
                     <TableRow>
                       <TableHead>User</TableHead>
                       <TableHead>Role</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users?.map((user) => (
+                    {users?.filter(user => user.status !== 'deleted').map((user) => (
                       <TableRow key={user.uid}>
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -214,16 +270,33 @@ export default function UsersPage() {
                         <TableCell>
                           {roleBadges[user.role || 'user']}
                         </TableCell>
+                        <TableCell>
+                          {statusBadges[user.status || 'active']}
+                        </TableCell>
                         <TableCell className="text-right">
                            {currentUser?.uid !== user.uid && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleOpenEditDialog(user)}
-                            >
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit Role
-                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem onClick={() => handleOpenEditRoleDialog(user)}>
+                                        <Edit className="mr-2 h-4 w-4" /> Edit Role
+                                    </DropdownMenuItem>
+                                    {user.status === 'inactive' ? (
+                                        <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsReactivateAlertOpen(true); }}>
+                                            <UserCheck className="mr-2 h-4 w-4" /> Reactivate
+                                        </DropdownMenuItem>
+                                    ) : (
+                                        <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDeactivateAlertOpen(true); }}>
+                                            <UserX className="mr-2 h-4 w-4" /> Deactivate
+                                        </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={() => { setSelectedUser(user); setIsDeleteAlertOpen(true); }}>
+                                        <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                            )}
                         </TableCell>
                       </TableRow>
@@ -236,7 +309,7 @@ export default function UsersPage() {
         </div>
       </main>
 
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <Dialog open={isEditRoleDialogOpen} onOpenChange={setIsEditRoleDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -261,6 +334,53 @@ export default function UsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <AlertDialog open={isDeactivateAlertOpen} onOpenChange={setIsDeactivateAlertOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Deactivate {selectedUser?.displayName}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will prevent the user from logging in. They can be reactivated later.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setSelectedUser(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleUpdateStatus('inactive')}>Deactivate</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={isReactivateAlertOpen} onOpenChange={setIsReactivateAlertOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Reactivate {selectedUser?.displayName}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will allow the user to log in again.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setSelectedUser(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleUpdateStatus('active')}>Reactivate</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+       <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Delete {selectedUser?.displayName}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will mark the user as deleted and block their access permanently.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setSelectedUser(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleUpdateStatus('deleted')}>
+                    Delete User
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore, doc, getDoc, setDoc, FirestoreError } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { Auth, User, onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { errorEmitter } from './error-emitter';
 import { FirestorePermissionError } from './errors';
@@ -86,11 +86,44 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
             if (firebaseUser) {
                 const userDocRef = doc(firestore, 'users', firebaseUser.uid);
                 const userDoc = await getDoc(userDocRef);
-                const adminEmails = ['jjkalexaskill@gmail.com', '3_testuser@gmail.com', 'ebtestuser_1@gmail.com'];
-                const isAdminEmail = firebaseUser.email ? adminEmails.includes(firebaseUser.email) : false;
 
-                if (!userDoc.exists()) {
-                    // User is new, create profile with default role
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    if (userData.status === 'inactive' || userData.status === 'deleted') {
+                        toast({
+                            variant: 'destructive',
+                            title: 'Account Access Denied',
+                            description: `Your account is ${userData.status}. Please contact an administrator.`,
+                            duration: 9000,
+                        });
+                        await firebaseSignOut(auth);
+                        return; // Stop further processing
+                    }
+                    
+                    // User is active, proceed with profile update
+                    const adminEmails = ['jjkalexaskill@gmail.com', '3_testuser@gmail.com', 'ebtestuser_1@gmail.com'];
+                    const isAdminEmail = firebaseUser.email ? adminEmails.includes(firebaseUser.email) : false;
+                    
+                    const updateData: any = {
+                        displayName: firebaseUser.displayName,
+                        photoURL: firebaseUser.photoURL,
+                    };
+                    if (!userData.status) updateData.status = 'active'; // Set default status
+                    if (isAdminEmail && userData.role !== 'owner') updateData.role = 'admin';
+
+                    setDoc(userDocRef, updateData, { merge: true })
+                        .catch(serverError => {
+                            const permissionError = new FirestorePermissionError({
+                                path: userDocRef.path, operation: 'update', requestResourceData: updateData
+                            });
+                            errorEmitter.emit('permission-error', permissionError);
+                        });
+
+                } else {
+                    // User is new, create profile
+                    const adminEmails = ['jjkalexaskill@gmail.com', '3_testuser@gmail.com', 'ebtestuser_1@gmail.com'];
+                    const isAdminEmail = firebaseUser.email ? adminEmails.includes(firebaseUser.email) : false;
+
                     const newProfileData = {
                         id: firebaseUser.uid,
                         uid: firebaseUser.uid,
@@ -99,35 +132,12 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                         photoURL: firebaseUser.photoURL,
                         createdAt: new Date().toISOString(),
                         role: isAdminEmail ? 'admin' : 'user',
+                        status: 'active',
                     };
                     setDoc(userDocRef, newProfileData)
                         .catch(serverError => {
                             const permissionError = new FirestorePermissionError({
-                                path: userDocRef.path,
-                                operation: 'create',
-                                requestResourceData: newProfileData
-                            });
-                            errorEmitter.emit('permission-error', permissionError);
-                        });
-                } else {
-                    // User exists, update their profile info and potentially their role
-                    const existingData = userDoc.data();
-                    const updateData: { displayName: string | null, photoURL: string | null, role?: 'admin' | 'user' | 'owner' } = {
-                        displayName: firebaseUser.displayName,
-                        photoURL: firebaseUser.photoURL,
-                    };
-                    
-                    // If the user is the designated admin email and isn't already an owner, ensure their role is admin.
-                    if (isAdminEmail && existingData.role !== 'owner') {
-                        updateData.role = 'admin';
-                    }
-
-                    setDoc(userDocRef, updateData, { merge: true })
-                        .catch(serverError => {
-                            const permissionError = new FirestorePermissionError({
-                                path: userDocRef.path,
-                                operation: 'update',
-                                requestResourceData: updateData
+                                path: userDocRef.path, operation: 'create', requestResourceData: newProfileData
                             });
                             errorEmitter.emit('permission-error', permissionError);
                         });
@@ -137,7 +147,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
         } catch (e: any) {
              if (e.code === 'permission-denied' && firebaseUser) {
                 const permissionError = new FirestorePermissionError({
-                    path: `users/${firebaseUser.uid}`,
+                    path: `users/${'firebaseUser.uid'}`,
                     operation: 'get',
                 });
                 errorEmitter.emit('permission-error', permissionError);

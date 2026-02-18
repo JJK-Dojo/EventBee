@@ -16,21 +16,23 @@ service cloud.firestore {
     }
     
     function isAppOwner() {
-      // A user is an owner if their email is hardcoded OR their user document has the 'owner' role.
-      // The email check is first to short-circuit the rule for the primary owner, avoiding a recursive read.
-      return isSignedIn() && (
-        (request.auth.token.email == "jjkalexaskill@gmail.com") ||
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner')
-      );
+      // Safely check for the owner role in the user's document.
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'owner';
     }
 
     function isAdminOrOwner() {
-      // A user is an admin/owner if their email is hardcoded OR their user document has the correct role.
-      // The email check is first to short-circuit the rule for privileged users, avoiding a recursive read.
-      return isSignedIn() && (
-        (request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"]) ||
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'owner'])
-      );
+      // Read the user's document
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      
+      // Safely check if the user has an admin or owner role in their document.
+      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'owner');
+      
+      // As a fallback, check against a hardcoded list of admin emails.
+      // This prevents race conditions where the role isn't yet written to the document on first login.
+      let isHardcodedAdmin = request.auth.token.email in ["jjkalexaskill@gmail.com", "3_testuser@gmail.com", "ebtestuser_1@gmail.com"];
+
+      return isSignedIn() && (hasAdminRole || isHardcodedAdmin);
     }
 
     function isExistingOwner(userId) {
@@ -66,9 +68,9 @@ service cloud.firestore {
       // Admins/Owners can list all users.
       allow list: if isAdminOrOwner();
 
-      // Admins/Owners can update any profile (for role changes).
-      // Users can update their own profile, but cannot change their own role.
-      allow update: if (isOwner(userId) && isImmutable('role')) || isAdminOrOwner();
+      // Admins/Owners can update any profile (for role/status changes).
+      // Users can update their own profile, but cannot change their own role or status.
+      allow update: if (isOwner(userId) && isImmutable('role') && isImmutable('status')) || isAdminOrOwner();
 
       // Only an owner should be able to delete a user.
       allow delete: if isAppOwner();

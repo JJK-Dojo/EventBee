@@ -39,7 +39,6 @@ export type UserProfile = {
   lastName?: string;
   createdAt?: string | Date;
   role?: 'owner' | 'admin' | 'user' | 'tester' | 'viewer';
-  status?: 'active' | 'inactive';
 };
 
 export type GlobalSettings = {

@@ -36,7 +36,6 @@ export function useSignUp() {
         lastName: profileData.lastName,
         createdAt: new Date().toISOString(),
         role: 'user',
-        status: 'active',
       });
 
       setError(null);
@@ -52,43 +51,15 @@ export function useSignUp() {
 
 export function useSignInWithEmailAndPassword() {
   const auth = useAuth();
-  const firestore = useFirestore();
   const [error, setError] = useState<string | null>(null);
 
   const signIn = async (email: string, password: string) => {
     try {
-      // First, check if the user exists and is active
-      const userQuery = query(collection(firestore, "users"), where("email", "==", email));
-      const userSnap = await getDocs(userQuery);
-      if (userSnap.empty) {
-        setError("No account found with that email. Would you like to sign up?");
-        return false;
-      }
-      const userData = userSnap.docs[0].data();
-      if (userData.status === 'inactive') {
-        setError("Your account is inactive. Please contact an administrator.");
-        return false;
-      }
-
       await signInWithEmailAndPassword(auth, email, password);
       setError(null);
       return true;
     } catch (e: any) {
-      switch (e.code) {
-        case 'auth/user-not-found':
-        case 'auth/invalid-email':
-          setError("No account found with that email. Would you like to sign up?");
-          break;
-        case 'auth/wrong-password':
-          setError("Incorrect password. Please try again.");
-          break;
-        case 'auth/too-many-requests':
-          setError("Access to this account has been temporarily disabled due to many failed login attempts. You can try again later.");
-          break;
-        default:
-          setError(e.message);
-          break;
-      }
+      setError(e.message);
       return false;
     }
   };

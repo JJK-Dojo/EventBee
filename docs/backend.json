@@ -31,12 +31,7 @@
         "role": {
           "type": "string",
           "description": "The user's role, determining their permissions.",
-          "enum": ["moderator", "admin", "user", "tester", "viewer"]
-        },
-        "status": {
-          "type": "string",
-          "description": "The user's account status.",
-          "enum": ["active", "inactive", "deleted"]
+          "enum": ["owner", "admin", "user", "tester", "viewer"]
         }
       },
       "required": [
@@ -97,6 +92,18 @@
           "type": "string",
           "description": "URL of the event image.",
           "format": "uri"
+        },
+        "imageUrls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": "URLs of additional event images."
+        },
+        "optionalLinks": {
+          "type": "object",
+          "description": "Optional social media or reference links for the event."
         }
       },
       "required": [

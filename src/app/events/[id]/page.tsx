@@ -17,6 +17,10 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
+  Link as LinkIcon,
+  Tag,
+  User,
+  List,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -31,6 +35,13 @@ import {
   DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Event, UserProfile } from '@/lib/types';
@@ -52,6 +63,11 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import LinkPreviewCard from '@/components/LinkPreviewCard';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+
 
 function DenyEventDialog({ eventTitle, onDeny }: { eventTitle: string; onDeny: (feedback: string) => void }) {
   const [feedback, setFeedback] = useState('');
@@ -98,7 +114,6 @@ function DenyEventDialog({ eventTitle, onDeny }: { eventTitle: string; onDeny: (
   );
 }
 
-
 export default function EventDetailPage() {
   const params = useParams();
   const id = params.id as string;
@@ -128,7 +143,7 @@ export default function EventDetailPage() {
   }, [firestore, currentUser]);
   const { data: currentUserProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(currentUserProfileRef);
 
-  const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'moderator';
+  const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'owner';
   const showReviewActions = isReviewMode && isPrivilegedUser && event?.status === 'pending';
 
   const isOwner = currentUser && event && currentUser.uid === event.organizer.id;
@@ -299,13 +314,17 @@ View more details here: ${window.location.href}
     );
   }
 
+  const images = event.imageUrls?.length ? event.imageUrls : [event.imageUrl];
+  const optionalLinksArray = event.optionalLinks ? Object.entries(event.optionalLinks).filter(([, url]) => url) : [];
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
       <main className="flex-1">
         <div className="container mx-auto px-4 py-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 space-y-8">
+              
               <div className="flex items-start justify-between gap-4 mb-4">
                 <h1 className="font-headline text-3xl font-bold tracking-tight md:text-4xl">
                   {event.title}
@@ -319,40 +338,91 @@ View more details here: ${window.location.href}
                   </Link>
                 )}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <Dialog>
-                    <DialogContent className="max-w-4xl p-0">
-                      <div className="relative h-[80vh] w-full">
-                        <Image
-                          src={event.imageUrl}
-                          alt={event.title}
-                          fill
-                          className="object-contain"
-                        />
+
+              {images.length > 0 && (
+                <Carousel className="w-full">
+                  <CarouselContent>
+                    {images.map((imgUrl, index) => (
+                      <CarouselItem key={index}>
+                        <div className="relative aspect-video">
+                          <Image src={imgUrl} alt={`${event.title} image ${index + 1}`} fill className="object-cover rounded-lg border" />
+                        </div>
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  {images.length > 1 && <>
+                    <CarouselPrevious className="left-4" />
+                    <CarouselNext className="right-4" />
+                  </>}
+                </Carousel>
+              )}
+              
+              <Card>
+                <CardHeader>
+                    <CardTitle>About this event</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-lg text-muted-foreground">
+                        {event.description}
+                    </p>
+                </CardContent>
+              </Card>
+
+              {event.tags && event.tags.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Tag className="h-5 w-5 text-primary" />Tags</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-2">
+                       {event.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                    </CardContent>
+                </Card>
+              )}
+               
+               {optionalLinksArray.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                       <CardTitle className="flex items-center gap-2"><LinkIcon className="h-5 w-5 text-primary"/>Links & Socials</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {optionalLinksArray.map(([key, url]) => (
+                        <LinkPreviewCard key={key} url={url} />
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
+                 <Card>
+                    <CardHeader>
+                       <CardTitle className="flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Location & Directions</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                       <div className="aspect-video w-full">
+                        <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          Map Placeholder
+                        </div>
                       </div>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-                <div>
-                  <p className="text-lg text-muted-foreground">
-                    {event.description}
-                  </p>
-                </div>
-              </div>
+                      <Button size="lg" className="w-full">
+                        <Navigation className="mr-2 h-5 w-5" />
+                        Get Directions
+                      </Button>
+                    </CardContent>
+                </Card>
+
             </div>
+
             <div className="space-y-6">
               <Card>
-                <CardContent className="p-6">
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 text-sm">
-                    <div className="space-y-4">
-                      <div className="flex items-start">
+                <CardHeader>
+                    <CardTitle>Event Details</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex items-start">
                         <CalendarDays className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
                         <div>
                           <p className="font-semibold">Date</p>
                           <p className="text-muted-foreground">
-                            {event.date &&
-                              format(event.date, 'EEEE, MMMM d, yyyy')}
+                            {event.date && format(event.date, 'EEEE, MMMM d, yyyy')}
                           </p>
                         </div>
                       </div>
@@ -366,27 +436,25 @@ View more details here: ${window.location.href}
                         </div>
                       </div>
                       <div className="flex items-start">
-                        <MapPin className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
+                         <List className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
                         <div>
-                          <p className="font-semibold">Location</p>
-                          <p className="text-muted-foreground">
-                            {event.location}
-                          </p>
+                          <p className="font-semibold">Category</p>
+                          <p className="text-muted-foreground">{event.category}</p>
                         </div>
                       </div>
-                    </div>
-                    <div className="space-y-4">
-                      <div className="aspect-video w-full">
-                        <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                          Map Placeholder
+                      <div className="flex items-start">
+                         <User className="mr-3 mt-1 h-5 w-5 flex-shrink-0 text-primary" />
+                        <div>
+                          <p className="font-semibold">Organizer</p>
+                          <div className="flex items-center gap-2 mt-1">
+                                <Avatar className="h-6 w-6">
+                                    <AvatarImage src={event.organizer.avatarUrl} />
+                                    <AvatarFallback>{event.organizer.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <p className="text-sm text-muted-foreground">{event.organizer.name}</p>
+                          </div>
                         </div>
                       </div>
-                      <Button size="lg" className="w-full">
-                        <Navigation className="mr-2 h-5 w-5" />
-                        Get Directions
-                      </Button>
-                    </div>
-                  </div>
                 </CardContent>
               </Card>
 

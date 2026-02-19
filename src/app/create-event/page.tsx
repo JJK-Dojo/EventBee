@@ -232,6 +232,7 @@ export default function CreateEventPage() {
   const [selectedState, setSelectedState] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [pincodeSearchInput, setPincodeSearchInput] = useState('');
+  const [optionalLinks, setOptionalLinks] = useState<Record<string, string>>({});
   
   // UI State
   const [pincodeData, setPincodeData] = useState<PostOffice[]>([]);
@@ -266,8 +267,9 @@ export default function CreateEventPage() {
       setDescription(eventToEdit.description);
       setDate(eventToEdit.date ? new Date(eventToEdit.date) : undefined);
       setSelectedCategory(categories.find(c => c.label === eventToEdit.category)?.value || '');
-      setImagePreviews([eventToEdit.imageUrl]);
+      setImagePreviews(eventToEdit.imageUrls || [eventToEdit.imageUrl]);
       setSelectedTags(eventToEdit.tags || []);
+      setOptionalLinks(eventToEdit.optionalLinks || {});
       setPincodeSearchInput(eventToEdit.location);
     }
   }, [eventToEdit, isEditing]);
@@ -276,6 +278,10 @@ export default function CreateEventPage() {
     // When the state changes, we should reset the selected district.
     setSelectedDistrict('');
   }, [selectedState]);
+
+  const handleLinkChange = (key: string, value: string) => {
+    setOptionalLinks(prev => ({ ...prev, [key]: value }));
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -480,6 +486,8 @@ export default function CreateEventPage() {
             date: date ? date.toISOString() : new Date().toISOString(),
             location: pincodeSearchInput,
             imageUrl: finalImageUrl,
+            imageUrls: imagePreviews,
+            optionalLinks,
             category: categories.find(c => c.value === selectedCategory)?.label || 'General',
             tags: selectedTags,
             status: newStatus,
@@ -494,12 +502,6 @@ export default function CreateEventPage() {
             title: `Event ${newStatus === 'pending' ? 'Resubmitted' : 'Updated'}!`,
             description: `${title} has been successfully updated.`,
           });
-          if (newStatus === 'pending') {
-            toast({
-              title: 'Simulation: Admin Notified',
-              description: 'Your event is live! It has been resubmitted for sharing approval.',
-            });
-          }
           router.push('/profile');
 
         } else {
@@ -514,6 +516,8 @@ export default function CreateEventPage() {
               date: date ? date.toISOString() : new Date().toISOString(),
               location: pincodeSearchInput,
               imageUrl: finalImageUrl,
+              imageUrls: imagePreviews,
+              optionalLinks,
               imageHint: 'event image', // Consider generating this with AI or from tags
               organizer: {
                   id: user.uid,
@@ -534,12 +538,6 @@ export default function CreateEventPage() {
             title: `Event ${newStatus === 'pending' ? 'Submitted' : 'Saved'}!`,
             description: `${title} has been successfully saved.`,
           });
-          if (newStatus === 'pending') {
-            toast({
-              title: 'Simulation: Admin Notified',
-              description: 'Your event is live! It has been submitted for sharing approval.',
-            });
-          }
           router.push(newStatus === 'draft' ? '/profile' : '/find-events');
         }
     } catch (error) {
@@ -866,56 +864,56 @@ export default function CreateEventPage() {
                                 <Youtube className="mr-2 h-4 w-4"/>
                                 YouTube
                             </Label>
-                            <Input id="youtube" placeholder="https://youtube.com/your-channel" />
+                            <Input id="youtube" placeholder="https://youtube.com/your-channel" value={optionalLinks.youtube || ''} onChange={(e) => handleLinkChange('youtube', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="facebook" className="flex items-center text-muted-foreground">
                                 <Facebook className="mr-2 h-4 w-4"/>
                                 Facebook
                             </Label>
-                            <Input id="facebook" placeholder="https://facebook.com/your-page" />
+                            <Input id="facebook" placeholder="https://facebook.com/your-page" value={optionalLinks.facebook || ''} onChange={(e) => handleLinkChange('facebook', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="instagram" className="flex items-center text-muted-foreground">
                                 <Instagram className="mr-2 h-4 w-4"/>
                                 Instagram
                             </Label>
-                            <Input id="instagram" placeholder="https://instagram.com/your-profile" />
+                            <Input id="instagram" placeholder="https://instagram.com/your-profile" value={optionalLinks.instagram || ''} onChange={(e) => handleLinkChange('instagram', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="x-platform" className="flex items-center text-muted-foreground">
                                 <Twitter className="mr-2 h-4 w-4"/>
                                 X (Twitter)
                             </Label>
-                            <Input id="x-platform" placeholder="https://x.com/your-handle" />
+                            <Input id="x-platform" placeholder="https://x.com/your-handle" value={optionalLinks.twitter || ''} onChange={(e) => handleLinkChange('twitter', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="linkedin" className="flex items-center text-muted-foreground">
                                 <Linkedin className="mr-2 h-4 w-4"/>
                                 LinkedIn
                             </Label>
-                            <Input id="linkedin" placeholder="https://linkedin.com/in/your-profile" />
+                            <Input id="linkedin" placeholder="https://linkedin.com/in/your-profile" value={optionalLinks.linkedin || ''} onChange={(e) => handleLinkChange('linkedin', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="whatsapp" className="flex items-center text-muted-foreground">
                                 <MessageCircle className="mr-2 h-4 w-4"/>
                                 WhatsApp
                             </Label>
-                            <Input id="whatsapp" type="tel" placeholder="Your WhatsApp group link or number" />
+                            <Input id="whatsapp" type="tel" placeholder="Your WhatsApp group link or number" value={optionalLinks.whatsapp || ''} onChange={(e) => handleLinkChange('whatsapp', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="snapchat" className="flex items-center text-muted-foreground">
                                 <Ghost className="mr-2 h-4 w-4"/>
                                 Snapchat
                             </Label>
-                            <Input id="snapchat" placeholder="Your Snapchat username or link" />
+                            <Input id="snapchat" placeholder="Your Snapchat username or link" value={optionalLinks.snapchat || ''} onChange={(e) => handleLinkChange('snapchat', e.target.value)} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="website" className="flex items-center text-muted-foreground">
                                 <Link2 className="mr-2 h-4 w-4"/>
                                 Reference/Website Link
                             </Label>
-                            <Input id="website" placeholder="https://example.com" />
+                            <Input id="website" placeholder="https://example.com" value={optionalLinks.website || ''} onChange={(e) => handleLinkChange('website', e.target.value)} />
                         </div>
                     </div>
                 </div>

@@ -37,10 +37,21 @@ export const DUMMY_EVENTS: Event[] = [
         organizer: {
             name: 'MusicNXT',
             avatarUrl: 'https://picsum.photos/seed/10/40/40',
+            id: 'user1'
         },
         category: 'Music',
         status: 'published',
         editCount: 0,
+        tags: ['live music', 'festival'],
+        imageUrls: [
+            findImage('event_music_concert').imageUrl,
+            'https://picsum.photos/seed/101/600/400',
+            'https://picsum.photos/seed/102/600/400',
+        ],
+        optionalLinks: {
+            facebook: 'https://facebook.com/example',
+            website: 'https://example.com'
+        }
     },
     {
         id: '2',
@@ -53,10 +64,13 @@ export const DUMMY_EVENTS: Event[] = [
         organizer: {
             name: 'ArtHouse Collective',
             avatarUrl: 'https://picsum.photos/seed/11/40/40',
+            id: 'user2'
         },
         category: 'Art',
         status: 'published',
         editCount: 0,
+        tags: ['art gallery', 'exhibition'],
+        imageUrls: [findImage('event_art_exhibition').imageUrl],
     },
      {
         id: '3',
@@ -69,10 +83,12 @@ export const DUMMY_EVENTS: Event[] = [
         organizer: {
             name: 'InnovateHub',
             avatarUrl: 'https://picsum.photos/seed/12/40/40',
+            id: 'user3'
         },
         category: 'Tech',
         status: 'pending',
         editCount: 0,
+        tags: ['tech summit', 'conference', 'meetup']
     },
     {
         id: '4',
@@ -85,10 +101,12 @@ export const DUMMY_EVENTS: Event[] = [
         organizer: {
             name: 'Runners Club',
             avatarUrl: 'https://picsum.photos/seed/13/40/40',
+            id: 'user4'
         },
         category: 'Sports',
         status: 'draft',
         editCount: 0,
+        tags: ['marathon']
     },
     {
         id: '5',
@@ -101,10 +119,12 @@ export const DUMMY_EVENTS: Event[] = [
         organizer: {
             name: 'FoodieFinds',
             avatarUrl: 'https://picsum.photos/seed/14/40/40',
+            id: 'user5'
         },
         category: 'Food',
         status: 'denied',
         feedback: 'Image is too low quality. Please upload a higher resolution poster.',
         editCount: 1,
+        tags: ['food festival']
     }
 ];

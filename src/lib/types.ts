@@ -9,6 +9,7 @@ export type Event = {
   updatedAt?: Date;
   location: string;
   imageUrl: string;
+  imageUrls?: string[];
   imageHint: string;
   organizer: {
     id: string;
@@ -20,6 +21,7 @@ export type Event = {
   status: 'published' | 'draft' | 'pending' | 'denied';
   editCount: number;
   feedback?: string;
+  optionalLinks?: Record<string, string>;
 };
 
 // Add this to your types file if it's not already there
@@ -38,8 +40,7 @@ export type UserProfile = {
   firstName?: string;
   lastName?: string;
   createdAt?: string | Date;
-  role?: 'moderator' | 'admin' | 'user' | 'tester' | 'viewer';
-  status?: 'active' | 'inactive' | 'deleted';
+  role?: 'owner' | 'admin' | 'user';
 };
 
 export type GlobalSettings = {

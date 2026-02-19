@@ -60,6 +60,8 @@ import { collection, doc, updateDoc } from 'firebase/firestore';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 
+type DialogType = 'edit-role' | 'deactivate' | 'reactivate' | 'delete' | null;
+
 const roleOptions = [
   { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
@@ -82,11 +84,7 @@ export default function UsersPage() {
   const firestore = useFirestore();
   const { user: currentUser, isUserLoading } = useUser();
 
-  const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
-  const [isDeactivateAlertOpen, setIsDeactivateAlertOpen] = useState(false);
-  const [isReactivateAlertOpen, setIsReactivateAlertOpen] = useState(false);
-  const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
-
+  const [activeDialog, setActiveDialog] = useState<DialogType>(null);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
   
@@ -132,11 +130,17 @@ export default function UsersPage() {
   
   const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
 
-
-  const handleOpenEditRoleDialog = (user: UserProfile) => {
+  const handleOpenDialog = (user: UserProfile, dialogType: DialogType) => {
     setSelectedUser(user);
-    setSelectedRole(user.role || 'user');
-    setIsEditRoleDialogOpen(true);
+    if (dialogType === 'edit-role') {
+        setSelectedRole(user.role || 'user');
+    }
+    setActiveDialog(dialogType);
+  };
+
+  const handleCloseDialogs = () => {
+    setActiveDialog(null);
+    setSelectedUser(null);
   };
 
   const handleSaveChanges = () => {
@@ -160,8 +164,7 @@ export default function UsersPage() {
         });
         errorEmitter.emit('permission-error', permissionError);
       });
-    setIsEditRoleDialogOpen(false);
-    setSelectedUser(null);
+    handleCloseDialogs();
   };
 
   const handleUpdateStatus = (status: 'active' | 'inactive' | 'deleted') => {
@@ -190,11 +193,7 @@ export default function UsersPage() {
         errorEmitter.emit('permission-error', permissionError);
       });
     
-    // Close all dialogs
-    setIsDeactivateAlertOpen(false);
-    setIsReactivateAlertOpen(false);
-    setIsDeleteAlertOpen(false);
-    setSelectedUser(null);
+    handleCloseDialogs();
 };
 
 
@@ -319,19 +318,19 @@ export default function UsersPage() {
                                     <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
-                                    <DropdownMenuItem onSelect={() => handleOpenEditRoleDialog(user)}>
+                                    <DropdownMenuItem onSelect={() => handleOpenDialog(user, 'edit-role')}>
                                         <Edit className="mr-2 h-4 w-4" /> Edit Role
                                     </DropdownMenuItem>
                                     {user.status === 'inactive' ? (
-                                        <DropdownMenuItem onSelect={() => { setSelectedUser(user); setIsReactivateAlertOpen(true); }}>
+                                        <DropdownMenuItem onSelect={() => handleOpenDialog(user, 'reactivate')}>
                                             <UserCheck className="mr-2 h-4 w-4" /> Reactivate
                                         </DropdownMenuItem>
                                     ) : (
-                                        <DropdownMenuItem onSelect={() => { setSelectedUser(user); setIsDeactivateAlertOpen(true); }}>
+                                        <DropdownMenuItem onSelect={() => handleOpenDialog(user, 'deactivate')}>
                                             <UserX className="mr-2 h-4 w-4" /> Deactivate
                                         </DropdownMenuItem>
                                     )}
-                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => { setSelectedUser(user); setIsDeleteAlertOpen(true); }}>
+                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => handleOpenDialog(user, 'delete')}>
                                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -372,7 +371,7 @@ export default function UsersPage() {
         </div>
       </main>
 
-      <Dialog open={isEditRoleDialogOpen} onOpenChange={setIsEditRoleDialogOpen}>
+      <Dialog open={activeDialog === 'edit-role'} onOpenChange={(isOpen) => !isOpen && handleCloseDialogs()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -398,7 +397,7 @@ export default function UsersPage() {
         </DialogContent>
       </Dialog>
       
-      <AlertDialog open={isDeactivateAlertOpen} onOpenChange={setIsDeactivateAlertOpen}>
+      <AlertDialog open={activeDialog === 'deactivate'} onOpenChange={(isOpen) => !isOpen && handleCloseDialogs()}>
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Deactivate {selectedUser?.displayName}?</AlertDialogTitle>
@@ -407,13 +406,13 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setSelectedUser(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={() => handleUpdateStatus('inactive')}>Deactivate</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={isReactivateAlertOpen} onOpenChange={setIsReactivateAlertOpen}>
+      <AlertDialog open={activeDialog === 'reactivate'} onOpenChange={(isOpen) => !isOpen && handleCloseDialogs()}>
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Reactivate {selectedUser?.displayName}?</AlertDialogTitle>
@@ -422,13 +421,13 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setSelectedUser(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={() => handleUpdateStatus('active')}>Reactivate</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-       <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+       <AlertDialog open={activeDialog === 'delete'} onOpenChange={(isOpen) => !isOpen && handleCloseDialogs()}>
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Delete {selectedUser?.displayName}?</AlertDialogTitle>
@@ -437,7 +436,7 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setSelectedUser(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleUpdateStatus('deleted')}>
                     Delete User
                 </AlertDialogAction>

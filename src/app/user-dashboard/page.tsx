@@ -4,6 +4,7 @@ import Image from 'next/image';
 import React, { useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { User as AuthUser } from 'firebase/auth';
 import {
   User,
   FileCheck,
@@ -71,16 +72,8 @@ function EventListItem({ event }: { event: Event }) {
     );
 }
 
-export default function UserDashboardPage() {
-    const router = useRouter();
-    const { user, isUserLoading } = useUser();
-    const { data: userEvents, isLoading: areEventsLoading } = useUserEvents(user?.uid);
-    
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/');
-        }
-    }, [isUserLoading, user, router]);
+function DashboardContent({ user }: { user: AuthUser }) {
+    const { data: userEvents, isLoading: areEventsLoading } = useUserEvents(user.uid);
 
     const recentEvents = useMemo(() => {
         if (!userEvents) return [];
@@ -94,6 +87,81 @@ export default function UserDashboardPage() {
             .slice(0, 10);
     }, [userEvents]);
 
+    return (
+        <div className="flex min-h-screen w-full flex-col bg-background">
+          <Header />
+          <main className="flex-1">
+            <div className="container mx-auto max-w-5xl px-4 py-8">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
+                    <div className="flex items-center gap-4">
+                        <Avatar className="h-16 w-16 border-2 border-primary">
+                            <AvatarImage
+                                src={user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`}
+                                alt={user.displayName || "User"}
+                                data-ai-hint="person portrait"
+                            />
+                            <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <h1 className="text-2xl font-bold font-headline">Welcome, {user.displayName || "User"}!</h1>
+                            <p className="text-muted-foreground">Here's a quick look at your recent activity.</p>
+                        </div>
+                    </div>
+                     <div className="flex gap-2">
+                        <Link href="/profile" passHref>
+                            <Button variant="outline"><User className="mr-2 h-4 w-4"/> View Profile</Button>
+                        </Link>
+                    </div>
+                </div>
+    
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <FileCheck className="h-6 w-6 text-primary"/>
+                            Your 10 Recent Posts
+                        </CardTitle>
+                         <CardDescription>
+                            A quick summary of the latest events you've created.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         {areEventsLoading ? (
+                            <div className="py-12 text-center rounded-lg border-2 border-dashed flex flex-col items-center justify-center">
+                                <LoaderCircle className="h-8 w-8 animate-spin text-primary mb-4" />
+                                <p className="text-lg font-semibold">Loading Your Events</p>
+                            </div>
+                         ) : recentEvents.length > 0 ? (
+                            <div className="space-y-4">
+                            {recentEvents.map((event) => (
+                              <EventListItem key={event.id} event={event} />
+                            ))}
+                            </div>
+                        ) : (
+                            <div className="py-12 text-center rounded-lg border-2 border-dashed">
+                            <p className="text-lg font-semibold">No events created yet</p>
+                            <p className="text-muted-foreground">
+                                Click "Create Event" to get started.
+                            </p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+          </main>
+        </div>
+      );
+}
+
+export default function UserDashboardPage() {
+    const router = useRouter();
+    const { user, isUserLoading } = useUser();
+    
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.replace('/login');
+        }
+    }, [isUserLoading, user, router]);
+
     if (isUserLoading || !user) {
         return (
             <div className="flex min-h-screen w-full flex-col bg-background">
@@ -105,67 +173,5 @@ export default function UserDashboardPage() {
         );
     }
 
-  return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
-      <Header />
-      <main className="flex-1">
-        <div className="container mx-auto max-w-5xl px-4 py-8">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-                <div className="flex items-center gap-4">
-                    <Avatar className="h-16 w-16 border-2 border-primary">
-                        <AvatarImage
-                            src={user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`}
-                            alt={user.displayName || "User"}
-                            data-ai-hint="person portrait"
-                        />
-                        <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <h1 className="text-2xl font-bold font-headline">Welcome, {user.displayName || "User"}!</h1>
-                        <p className="text-muted-foreground">Here's a quick look at your recent activity.</p>
-                    </div>
-                </div>
-                 <div className="flex gap-2">
-                    <Link href="/profile" passHref>
-                        <Button variant="outline"><User className="mr-2 h-4 w-4"/> View Profile</Button>
-                    </Link>
-                </div>
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <FileCheck className="h-6 w-6 text-primary"/>
-                        Your 10 Recent Posts
-                    </CardTitle>
-                     <CardDescription>
-                        A quick summary of the latest events you've created.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                     {areEventsLoading ? (
-                        <div className="py-12 text-center rounded-lg border-2 border-dashed flex flex-col items-center justify-center">
-                            <LoaderCircle className="h-8 w-8 animate-spin text-primary mb-4" />
-                            <p className="text-lg font-semibold">Loading Your Events</p>
-                        </div>
-                     ) : recentEvents.length > 0 ? (
-                        <div className="space-y-4">
-                        {recentEvents.map((event) => (
-                          <EventListItem key={event.id} event={event} />
-                        ))}
-                        </div>
-                    ) : (
-                        <div className="py-12 text-center rounded-lg border-2 border-dashed">
-                        <p className="text-lg font-semibold">No events created yet</p>
-                        <p className="text-muted-foreground">
-                            Click "Create Event" to get started.
-                        </p>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        </div>
-      </main>
-    </div>
-  );
+  return <DashboardContent user={user} />;
 }

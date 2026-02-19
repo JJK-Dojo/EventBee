@@ -41,10 +41,10 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
 
    useEffect(() => {
-        if (user) {
+        if (!isUserLoading && user) {
             router.push('/user-dashboard');
         }
-    }, [user, router]);
+    }, [user, isUserLoading, router]);
 
   const handleSignUp = async () => {
     if (!firstName || !lastName) {
@@ -57,7 +57,7 @@ export default function SignupPage() {
 
     if (success) {
       toast({ title: 'Account Created!', description: 'Please log in to continue.' });
-      router.push('/');
+      router.push('/login');
     } else if (signUpError) {
       toast({ variant: 'destructive', title: 'Sign Up Failed', description: signUpError });
     }
@@ -200,8 +200,8 @@ export default function SignupPage() {
         <CardFooter className="flex-col gap-4">
             <div className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link href="/" className="underline hover:text-primary">
-                User-login
+              <Link href="/login" className="underline hover:text-primary">
+                Login
               </Link>
             </div>
         </CardFooter>

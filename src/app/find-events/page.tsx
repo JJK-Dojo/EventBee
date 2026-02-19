@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -10,11 +9,16 @@ import type { FilterState } from '@/components/event-filters';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import Image from 'next/image';
+
 
 export default function FindEventsPage() {
   const [sortOption, setSortOption] = useState('recent');
   const [activeFilters, setActiveFilters] = useState<FilterState | null>(null);
   const firestore = useFirestore();
+  const [selectedEventForGallery, setSelectedEventForGallery] = useState<Event | null>(null);
 
   const visibleEventsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -22,6 +26,12 @@ export default function FindEventsPage() {
   }, [firestore]);
 
   const { data: allEvents, isLoading } = useCollection<Event>(visibleEventsQuery);
+
+  const handleImageClick = (event: Event, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedEventForGallery(event);
+  };
 
   const filteredEvents = useMemo(() => {
     if (!allEvents) return [];
@@ -32,7 +42,7 @@ export default function FindEventsPage() {
         case 'recent':
             eventsToDisplay.sort((a, b) => {
                 if (a.createdAt && b.createdAt) {
-                    return b.createdAt.getTime() - a.createdAt.getTime();
+                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
                 }
                 return 0;
             });
@@ -58,44 +68,43 @@ export default function FindEventsPage() {
       const { category, state, district, searchText, tags } = activeFilters;
       
       eventsToDisplay = eventsToDisplay.filter(event => {
-        // Default to true, and set to false if any filter doesn't match
-        let isMatch = true;
+        const lowerCategory = category.toLowerCase();
+        const lowerState = state.toLowerCase();
+        const lowerDistrict = district.toLowerCase();
+        const lowerSearchText = searchText.toLowerCase();
 
-        if (category && event.category.toLowerCase() !== category.toLowerCase()) {
-          isMatch = false;
-        }
-
-        // Location filtering should be ANDed
-        if (state && !(event.location?.toLowerCase() || '').includes(state.toLowerCase())) {
-          isMatch = false;
-        }
-        if (district && !(event.location?.toLowerCase() || '').includes(district.toLowerCase())) {
-          isMatch = false;
+        if (lowerCategory && !(event.category?.toLowerCase() || '').includes(lowerCategory)) {
+          return false;
         }
         
-        // The pincode/location specific search
-        if (searchText && !(event.location?.toLowerCase() || '').includes(searchText.toLowerCase())) {
-          isMatch = false;
+        const locationLower = event.location?.toLowerCase() || '';
+        if (lowerState && !locationLower.includes(lowerState)) {
+          return false;
         }
-
-        // Tags/Keywords search. Every tag/keyword must be found somewhere in the event
+        if (lowerDistrict && !locationLower.includes(lowerDistrict)) {
+          return false;
+        }
+        if (lowerSearchText && !locationLower.includes(lowerSearchText)) {
+            return false;
+        }
+        
         if (tags && tags.length > 0) {
           const keywordsMatch = tags.every(tag => {
             const lowerTag = tag.toLowerCase();
             return (
               (event.title?.toLowerCase() || '').includes(lowerTag) ||
               (event.description?.toLowerCase() || '').includes(lowerTag) ||
-              (event.location?.toLowerCase() || '').includes(lowerTag) ||
+              locationLower.includes(lowerTag) ||
               (event.category?.toLowerCase() || '').includes(lowerTag) ||
               (event.tags || []).some(eventTag => eventTag.toLowerCase().includes(lowerTag))
             );
           });
           if (!keywordsMatch) {
-            isMatch = false;
+            return false;
           }
         }
         
-        return isMatch;
+        return true;
       });
     }
     
@@ -110,6 +119,10 @@ export default function FindEventsPage() {
   const handleSort = (sortValue: string) => {
     setSortOption(sortValue);
   }
+  
+  const imagesForGallery = selectedEventForGallery?.imageUrls?.length 
+    ? selectedEventForGallery.imageUrls 
+    : (selectedEventForGallery?.imageUrl ? [selectedEventForGallery.imageUrl] : []);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -139,7 +152,7 @@ export default function FindEventsPage() {
           ) : filteredEvents.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {filteredEvents.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard key={event.id} event={event} onImageClick={handleImageClick} />
               ))}
             </div>
           ) : (
@@ -150,6 +163,33 @@ export default function FindEventsPage() {
           )}
         </div>
       </main>
+
+       <Dialog open={!!selectedEventForGallery} onOpenChange={(isOpen) => !isOpen && setSelectedEventForGallery(null)}>
+        <DialogContent className="max-w-3xl">
+            <DialogHeader>
+                <DialogTitle>{selectedEventForGallery?.title}</DialogTitle>
+            </DialogHeader>
+            {selectedEventForGallery && imagesForGallery.length > 0 && (
+                <Carousel>
+                    <CarouselContent>
+                        {imagesForGallery.map((img, index) => (
+                            <CarouselItem key={index}>
+                                <div className="relative aspect-video">
+                                    <Image src={img} alt={`${selectedEventForGallery.title} image ${index+1}`} fill className="object-contain" />
+                                </div>
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    {imagesForGallery.length > 1 && (
+                        <>
+                            <CarouselPrevious />
+                            <CarouselNext />
+                        </>
+                    )}
+                </Carousel>
+            )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

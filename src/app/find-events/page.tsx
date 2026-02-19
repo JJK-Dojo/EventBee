@@ -40,7 +40,7 @@ export default function FindEventsPage() {
         case 'date':
              eventsToDisplay.sort((a, b) => {
                 if (a.date && b.date) {
-                    return a.date.getTime() - b.date.getTime();
+                    return new Date(a.date).getTime() - new Date(b.date).getTime();
                 }
                 return 0;
              });
@@ -48,7 +48,7 @@ export default function FindEventsPage() {
         default:
              eventsToDisplay.sort((a, b) => {
                 if (a.createdAt && b.createdAt) {
-                    return b.createdAt.getTime() - a.createdAt.getTime();
+                    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
                 }
                 return 0;
             });
@@ -57,28 +57,46 @@ export default function FindEventsPage() {
     if (activeFilters) {
       const { category, state, district, searchText, tags } = activeFilters;
       
-      if (category) {
-          eventsToDisplay = eventsToDisplay.filter(event => event.category.toLowerCase() === category.toLowerCase());
-      }
-      if (state) {
-          eventsToDisplay = eventsToDisplay.filter(event => (event.location?.toLowerCase() || '').includes(state.toLowerCase()));
-      }
-      if (district) {
-          eventsToDisplay = eventsToDisplay.filter(event => (event.location?.toLowerCase() || '').includes(district.toLowerCase()));
-      }
-      if (tags.length > 0) {
-        eventsToDisplay = eventsToDisplay.filter(event => 
-            tags.some(tag => (event.tags || []).includes(tag))
-        );
-      }
-      if (searchText) {
-          const lowercasedSearch = searchText.toLowerCase();
-          eventsToDisplay = eventsToDisplay.filter(event => 
-              (event.location?.toLowerCase() || '').includes(lowercasedSearch) ||
-              (event.title?.toLowerCase() || '').includes(lowercasedSearch) ||
-              (event.description?.toLowerCase() || '').includes(lowercasedSearch)
-          );
-      }
+      eventsToDisplay = eventsToDisplay.filter(event => {
+        // Default to true, and set to false if any filter doesn't match
+        let isMatch = true;
+
+        if (category && event.category.toLowerCase() !== category.toLowerCase()) {
+          isMatch = false;
+        }
+
+        // Location filtering should be ANDed
+        if (state && !(event.location?.toLowerCase() || '').includes(state.toLowerCase())) {
+          isMatch = false;
+        }
+        if (district && !(event.location?.toLowerCase() || '').includes(district.toLowerCase())) {
+          isMatch = false;
+        }
+        
+        // The pincode/location specific search
+        if (searchText && !(event.location?.toLowerCase() || '').includes(searchText.toLowerCase())) {
+          isMatch = false;
+        }
+
+        // Tags/Keywords search. Every tag/keyword must be found somewhere in the event
+        if (tags && tags.length > 0) {
+          const keywordsMatch = tags.every(tag => {
+            const lowerTag = tag.toLowerCase();
+            return (
+              (event.title?.toLowerCase() || '').includes(lowerTag) ||
+              (event.description?.toLowerCase() || '').includes(lowerTag) ||
+              (event.location?.toLowerCase() || '').includes(lowerTag) ||
+              (event.category?.toLowerCase() || '').includes(lowerTag) ||
+              (event.tags || []).some(eventTag => eventTag.toLowerCase().includes(lowerTag))
+            );
+          });
+          if (!keywordsMatch) {
+            isMatch = false;
+          }
+        }
+        
+        return isMatch;
+      });
     }
     
     return eventsToDisplay;

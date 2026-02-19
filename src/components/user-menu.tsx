@@ -1,4 +1,3 @@
-
 'use client';
 import {
   DropdownMenu,
@@ -47,7 +46,7 @@ export function UserMenu({ user }: { user: User | null }) {
   if (!user) {
     return (
         <div className="flex items-center gap-2">
-            <Link href="/login" passHref>
+            <Link href="/login-New" passHref>
                 <Button variant="outline">
                     Login
                 </Button>

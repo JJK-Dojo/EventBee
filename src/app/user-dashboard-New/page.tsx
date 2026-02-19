@@ -158,7 +158,7 @@ export default function UserDashboardNewPage() {
     
     useEffect(() => {
         if (!isUserLoading && !user) {
-            router.replace('/login');
+            router.replace('/login-New');
         }
     }, [isUserLoading, user, router]);
 

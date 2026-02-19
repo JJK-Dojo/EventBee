@@ -246,7 +246,7 @@ export default function AdminPage() {
                                 </Button>
                             ) : (
                                 <Button asChild className="mt-4">
-                                    <a href="/login">Go to Login</a>
+                                    <a href="/login-New">Go to Login</a>
                                 </Button>
                             )}
                         </CardContent>

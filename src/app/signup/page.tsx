@@ -57,7 +57,7 @@ export default function SignupPage() {
 
     if (success) {
       toast({ title: 'Account Created!', description: 'Please log in to continue.' });
-      router.push('/login');
+      router.push('/login-New');
     } else if (signUpError) {
       toast({ variant: 'destructive', title: 'Sign Up Failed', description: signUpError });
     }
@@ -200,7 +200,7 @@ export default function SignupPage() {
         <CardFooter className="flex-col gap-4">
             <div className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link href="/login" className="underline hover:text-primary">
+              <Link href="/login-New" className="underline hover:text-primary">
                 Login
               </Link>
             </div>

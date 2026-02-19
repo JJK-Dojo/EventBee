@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -59,6 +59,7 @@ import {
 import { collection, doc, updateDoc } from 'firebase/firestore';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type DialogType = 'edit-role' | 'deactivate' | 'reactivate' | 'delete' | null;
 
@@ -92,6 +93,11 @@ export default function UsersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const usersPerPage = 25;
 
+  // State for bulk actions
+  const [selectedUids, setSelectedUids] = useState<string[]>([]);
+  const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
+  const [bulkRole, setBulkRole] = useState('');
+
   const currentUserProfileRef = useMemoFirebase(() => {
     if (!firestore || !currentUser) return null;
     return doc(firestore, 'users', currentUser.uid);
@@ -112,6 +118,10 @@ export default function UsersPage() {
     error: usersError,
   } = useCollection<UserProfile>(usersCollectionRef);
 
+  useEffect(() => {
+    setSelectedUids([]);
+  }, [searchQuery, currentPage]);
+
   const filteredUsers = useMemo(() => {
     if (!users) return [];
     const lowercasedQuery = searchQuery.toLowerCase();
@@ -129,6 +139,29 @@ export default function UsersPage() {
   }, [filteredUsers, currentPage]);
   
   const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
+
+  const handleSelectRow = (uid: string, isSelected: boolean) => {
+    setSelectedUids(prev => 
+      isSelected ? [...prev, uid] : prev.filter(id => id !== uid)
+    );
+  };
+
+  const handleSelectAllOnPage = (isSelected: boolean) => {
+    if (isSelected) {
+      const uidsOnPage = paginatedUsers.map(u => u.uid).filter(uid => uid !== currentUser?.uid);
+      setSelectedUids(prev => [...new Set([...prev, ...uidsOnPage])]);
+    } else {
+      const uidsOnPage = paginatedUsers.map(u => u.uid);
+      setSelectedUids(prev => prev.filter(uid => !uidsOnPage.includes(uid)));
+    }
+  };
+
+  const isAllOnPageSelected = useMemo(() => {
+    const pageUids = paginatedUsers.map(u => u.uid).filter(uid => uid !== currentUser?.uid);
+    if (pageUids.length === 0) return false;
+    return pageUids.every(uid => selectedUids.includes(uid));
+  }, [paginatedUsers, selectedUids, currentUser]);
+
 
   const handleOpenDialog = (user: UserProfile, dialogType: DialogType) => {
     setSelectedUser(user);
@@ -165,6 +198,37 @@ export default function UsersPage() {
         errorEmitter.emit('permission-error', permissionError);
       });
     handleCloseDialogs();
+  };
+  
+  const handleBulkUpdate = () => {
+    if (!bulkRole) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Please select a role.' });
+      return;
+    }
+
+    const promises = selectedUids.map(uid => {
+      const userDocRef = doc(firestore, 'users', uid);
+      return updateDoc(userDocRef, { role: bulkRole });
+    });
+
+    Promise.all(promises)
+      .then(() => {
+        toast({
+          title: 'Bulk Update Successful',
+          description: `${selectedUids.length} users have been updated.`,
+        });
+        setSelectedUids([]);
+        setIsBulkDialogOpen(false);
+        setBulkRole('');
+      })
+      .catch((err) => {
+        const permissionError = new FirestorePermissionError({
+            path: 'users/{userId}',
+            operation: 'update',
+            requestResourceData: { role: bulkRole },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   const handleUpdateStatus = (status: 'active' | 'inactive' | 'deleted') => {
@@ -247,8 +311,8 @@ export default function UsersPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="mb-4">
-                    <div className="relative">
+                <div className="flex items-center justify-between mb-4 gap-4">
+                    <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
                             placeholder="Search by name, email, or role..."
@@ -260,6 +324,15 @@ export default function UsersPage() {
                             className="pl-10"
                         />
                     </div>
+                     {selectedUids.length > 0 && (
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">{selectedUids.length} selected</span>
+                            <Button onClick={() => setIsBulkDialogOpen(true)}>
+                                <Edit className="mr-2 h-4 w-4"/>
+                                Bulk Edit Role
+                            </Button>
+                        </div>
+                    )}
                 </div>
               {areUsersLoading ? (
                 <div className="space-y-2">
@@ -273,10 +346,19 @@ export default function UsersPage() {
                 </div>
               ) : (
                 <>
+                <div className="border rounded-md">
                 <Table>
                   <TableCaption>A list of all registered users.</TableCaption>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-[50px]">
+                         <Checkbox
+                            checked={isAllOnPageSelected}
+                            onCheckedChange={(checked) => handleSelectAllOnPage(!!checked)}
+                            aria-label="Select all users on this page"
+                            disabled={paginatedUsers.filter(u => u.uid !== currentUser?.uid).length === 0}
+                          />
+                      </TableHead>
                       <TableHead>User</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Status</TableHead>
@@ -285,7 +367,16 @@ export default function UsersPage() {
                   </TableHeader>
                   <TableBody>
                     {paginatedUsers.map((user) => (
-                      <TableRow key={user.uid}>
+                      <TableRow key={user.uid} data-state={selectedUids.includes(user.uid) && "selected"}>
+                        <TableCell>
+                            {currentUser?.uid !== user.uid && (
+                                <Checkbox
+                                    checked={selectedUids.includes(user.uid)}
+                                    onCheckedChange={(checked) => handleSelectRow(user.uid, !!checked)}
+                                    aria-label={`Select ${user.displayName}`}
+                                />
+                            )}
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar>
@@ -341,6 +432,7 @@ export default function UsersPage() {
                     ))}
                   </TableBody>
                 </Table>
+                </div>
                 <div className="flex items-center justify-between space-x-2 py-4">
                     <div className="text-sm text-muted-foreground">
                         Page {currentPage} of {totalPages}
@@ -370,6 +462,30 @@ export default function UsersPage() {
           </Card>
         </div>
       </main>
+
+        <Dialog open={isBulkDialogOpen} onOpenChange={setIsBulkDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Bulk Edit Role</DialogTitle>
+                    <DialogDescription>
+                        Assign a new role to the {selectedUids.length} selected users.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <Label htmlFor="bulk-role">New Role</Label>
+                    <Combobox
+                    items={roleOptions}
+                    value={bulkRole}
+                    onValueChange={setBulkRole}
+                    placeholder="Select a role..."
+                    />
+                </div>
+                <DialogFooter>
+                    <Button variant="ghost" onClick={() => setIsBulkDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={handleBulkUpdate}>Apply to All</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
       <Dialog open={activeDialog === 'edit-role'} onOpenChange={(isOpen) => !isOpen && handleCloseDialogs()}>
         <DialogContent>

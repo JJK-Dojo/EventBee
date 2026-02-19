@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -44,7 +43,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { LoaderCircle, Users, AlertTriangle, Edit, MoreHorizontal, UserX, UserCheck, Trash2, Search } from 'lucide-react';
+import { LoaderCircle, Users, AlertTriangle, Edit, MoreHorizontal, UserX, UserCheck, Trash2, Search, UserCog } from 'lucide-react';
 import Header from '@/components/header';
 import type { UserProfile } from '@/lib/types';
 import {
@@ -56,8 +55,8 @@ import {
   errorEmitter,
   FirestorePermissionError,
 } from '@/firebase';
-import { collection, doc, updateDoc } from 'firebase/firestore';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { collection, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -95,7 +94,10 @@ export default function UsersPage() {
 
   // State for bulk actions
   const [selectedUids, setSelectedUids] = useState<string[]>([]);
-  const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
+  const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
+  const [isBulkDeactivateDialogOpen, setIsBulkDeactivateDialogOpen] = useState(false);
+  const [isBulkReactivateDialogOpen, setIsBulkReactivateDialogOpen] = useState(false);
+  const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
   const [bulkRole, setBulkRole] = useState('');
 
   const currentUserProfileRef = useMemoFirebase(() => {
@@ -200,22 +202,23 @@ export default function UsersPage() {
     }
   };
   
-  const handleBulkUpdate = async () => {
+  const handleBulkRoleUpdate = async () => {
     if (!bulkRole) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please select a role.' });
       return;
     }
 
-    const promises = selectedUids.map(uid => {
-      const userDocRef = doc(firestore, 'users', uid);
-      return updateDoc(userDocRef, { role: bulkRole });
+    const batch = writeBatch(firestore);
+    selectedUids.forEach(uid => {
+        const userDocRef = doc(firestore, 'users', uid);
+        batch.update(userDocRef, { role: bulkRole });
     });
 
     try {
-        await Promise.all(promises);
+        await batch.commit();
         toast({
-            title: 'Bulk Update Successful',
-            description: `${selectedUids.length} users have been updated.`,
+            title: 'Bulk Role Assignment Successful',
+            description: `${selectedUids.length} users have been assigned the role of ${bulkRole}.`,
         });
     } catch (err) {
         const permissionError = new FirestorePermissionError({
@@ -226,10 +229,46 @@ export default function UsersPage() {
         errorEmitter.emit('permission-error', permissionError);
     } finally {
         setSelectedUids([]);
-        setIsBulkDialogOpen(false);
+        setIsBulkRoleDialogOpen(false);
         setBulkRole('');
     }
   };
+
+  const handleBulkStatusUpdate = async (status: 'active' | 'inactive' | 'deleted') => {
+    if (selectedUids.length === 0 || !firestore) return;
+    
+    const actionVerb = {
+        active: 'Reactivated',
+        inactive: 'Deactivated',
+        deleted: 'Deleted'
+    }[status];
+
+    const batch = writeBatch(firestore);
+    selectedUids.forEach(uid => {
+        const userDocRef = doc(firestore, 'users', uid);
+        batch.update(userDocRef, { status });
+    });
+
+    try {
+        await batch.commit();
+        toast({
+            title: `Bulk Update Successful`,
+            description: `${selectedUids.length} users have been ${actionVerb.toLowerCase()}.`,
+        });
+    } catch (err) {
+        const permissionError = new FirestorePermissionError({
+            path: 'users/{userId}',
+            operation: 'update',
+            requestResourceData: { status: status },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    } finally {
+        setSelectedUids([]);
+        setIsBulkDeactivateDialogOpen(false);
+        setIsBulkReactivateDialogOpen(false);
+        setIsBulkDeleteDialogOpen(false);
+    }
+};
 
   const handleUpdateStatus = async (status: 'active' | 'inactive' | 'deleted') => {
     if (!selectedUser || !firestore) return;
@@ -326,10 +365,29 @@ export default function UsersPage() {
                      {selectedUids.length > 0 && (
                         <div className="flex items-center gap-2">
                             <span className="text-sm text-muted-foreground">{selectedUids.length} selected</span>
-                            <Button onClick={() => setIsBulkDialogOpen(true)}>
-                                <Edit className="mr-2 h-4 w-4"/>
-                                Bulk Edit Role
-                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button>
+                                        <Edit className="mr-2 h-4 w-4"/>
+                                        Bulk Actions
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem onSelect={() => setIsBulkRoleDialogOpen(true)}>
+                                        <UserCog className="mr-2 h-4 w-4" /> Assign Role
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setIsBulkDeactivateDialogOpen(true)}>
+                                        <UserX className="mr-2 h-4 w-4" /> Deactivate Users
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setIsBulkReactivateDialogOpen(true)}>
+                                        <UserCheck className="mr-2 h-4 w-4" /> Reactivate Users
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => setIsBulkDeleteDialogOpen(true)}>
+                                        <Trash2 className="mr-2 h-4 w-4" /> Delete Users
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     )}
                 </div>
@@ -420,6 +478,7 @@ export default function UsersPage() {
                                             <UserX className="mr-2 h-4 w-4" /> Deactivate
                                         </DropdownMenuItem>
                                     )}
+                                    <DropdownMenuSeparator />
                                     <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => handleOpenDialog(user, 'delete')}>
                                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                                     </DropdownMenuItem>
@@ -462,10 +521,10 @@ export default function UsersPage() {
         </div>
       </main>
 
-        <Dialog open={isBulkDialogOpen} onOpenChange={setIsBulkDialogOpen}>
+        <Dialog open={isBulkRoleDialogOpen} onOpenChange={setIsBulkRoleDialogOpen}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Bulk Edit Role</DialogTitle>
+                    <DialogTitle>Bulk Assign Role</DialogTitle>
                     <DialogDescription>
                         Assign a new role to the {selectedUids.length} selected users.
                     </DialogDescription>
@@ -480,11 +539,59 @@ export default function UsersPage() {
                     />
                 </div>
                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => setIsBulkDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleBulkUpdate}>Apply to All</Button>
+                    <Button variant="ghost" onClick={() => setIsBulkRoleDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={handleBulkRoleUpdate}>Apply to All</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+
+        <AlertDialog open={isBulkDeactivateDialogOpen} onOpenChange={setIsBulkDeactivateDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Deactivate {selectedUids.length} users?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will prevent the selected users from logging in. They can be reactivated later.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleBulkStatusUpdate('inactive')}>Deactivate</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={isBulkReactivateDialogOpen} onOpenChange={setIsBulkReactivateDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Reactivate {selectedUids.length} users?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will allow the selected users to log in again.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleBulkStatusUpdate('active')}>Reactivate</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={isBulkDeleteDialogOpen} onOpenChange={setIsBulkDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Delete {selectedUids.length} users?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action is permanent and cannot be undone. Users will be marked as 'deleted'.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleBulkStatusUpdate('deleted')}>
+                        Delete Users
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
 
       <Dialog open={activeDialog === 'edit-role'} onOpenChange={(isOpen) => !isOpen && handleCloseDialogs()}>
         <DialogContent>
@@ -521,7 +628,7 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel onClick={handleCloseDialogs}>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={() => handleUpdateStatus('inactive')}>Deactivate</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
@@ -536,7 +643,7 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel onClick={handleCloseDialogs}>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={() => handleUpdateStatus('active')}>Reactivate</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
@@ -551,7 +658,7 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel onClick={handleCloseDialogs}>Cancel</AlertDialogCancel>
                 <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleUpdateStatus('deleted')}>
                     Delete User
                 </AlertDialogAction>

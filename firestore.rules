@@ -15,18 +15,18 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
     
-    function isModerator() {
-      // Safely check for the moderator role in the user's document.
+    function isAppOwner() {
+      // Safely check for the owner role in the user's document.
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'moderator';
+      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'owner';
     }
 
-    function isAdminOrModerator() {
+    function isAdminOrOwner() {
       // Read the user's document
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
       
-      // Safely check if the user has an admin or moderator role in their document.
-      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'moderator');
+      // Safely check if the user has an admin or owner role in their document.
+      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'owner');
       
       // As a fallback, check against a hardcoded list of admin emails.
       // This prevents race conditions where the role isn't yet written to the document on first login.
@@ -53,6 +53,12 @@ service cloud.firestore {
       return isImmutable('id') && isImmutable('userId');
     }
 
+    function isChangingOnlyStatusAndFeedback() {
+      // Admins/Owners should only be able to change the status and feedback of an event.
+      // `updatedAt` is also allowed for server-side timestamping.
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'feedback', 'updatedAt']);
+    }
+
 
     // ------------------------------------------------------------------------
     // Collection Rules
@@ -62,18 +68,18 @@ service cloud.firestore {
       // Any authenticated user can create their own user document.
       allow create: if isOwner(userId);
 
-      // Users can read their own profile. Admins/Moderators can read any profile.
-      allow get: if isOwner(userId) || isAdminOrModerator();
+      // Users can read their own profile. Admins/Owners can read any profile.
+      allow get: if isOwner(userId) || isAdminOrOwner();
 
-      // Admins/Moderators can list all users.
-      allow list: if isAdminOrModerator();
+      // Admins/Owners can list all users.
+      allow list: if isAdminOrOwner();
 
-      // Admins/Moderators can update any profile (for role/status changes).
-      // Users can update their own profile, but cannot change their own role or status.
-      allow update: if (isOwner(userId) && isImmutable('role') && isImmutable('status')) || isAdminOrModerator();
+      // Users can update their own profile, but cannot change their own role.
+      // Admins/Owners can update any profile (for role changes).
+      allow update: if (isOwner(userId) && isImmutable('role')) || isAdminOrOwner();
 
-      // Only a moderator should be able to delete a user.
-      allow delete: if isModerator();
+      // Only an owner should be able to delete a user.
+      allow delete: if isAppOwner();
 
       // Rule for the 'sentEmails' subcollection.
       match /sentEmails/{emailId} {
@@ -90,16 +96,16 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true;
       allow create: if isSignedIn() && hasValidEventDataOnCreate(eventId);
-      allow update: if isExistingOwner(resource.data.userId) && hasValidEventDataOnUpdate();
+      allow update: if (isExistingOwner(resource.data.userId) && hasValidEventDataOnUpdate()) || (isAdminOrOwner() && isChangingOnlyStatusAndFeedback());
       allow delete: if isExistingOwner(resource.data.userId);
     }
 
     match /settings/{settingId} {
-        allow read, write: if isAdminOrModerator();
+        allow read, write: if isAdminOrOwner();
     }
 
     match /testReports/{reportId} {
-      allow read, write, list: if isAdminOrModerator();
+      allow read, write, list: if isAdminOrOwner();
     }
   }
 }

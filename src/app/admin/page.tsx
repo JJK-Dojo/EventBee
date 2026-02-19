@@ -1,11 +1,10 @@
 'use client';
 
 import Image from 'next/image';
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
+import Link from 'next/link';
 import {
   FileCheck,
-  CheckCircle,
-  XCircle,
   LoaderCircle,
   AlertTriangle,
 } from 'lucide-react';
@@ -18,24 +17,11 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-  DialogClose,
-} from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
 import type { Event, UserProfile } from '@/lib/types';
-import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser, useDoc } from '@/firebase';
-import { doc, updateDoc, collection, query, where } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
+import { doc, collection, query, where } from 'firebase/firestore';
 
 
 const statusBadges: Record<Event['status'], React.ReactNode> = {
@@ -45,103 +31,44 @@ const statusBadges: Record<Event['status'], React.ReactNode> = {
     denied: <Badge variant="destructive">Denied</Badge>,
 };
 
-function DenyEventDialog({ event, onDeny }: { event: Event; onDeny: (eventId: string, feedback: string) => void }) {
-  const [feedback, setFeedback] = useState('');
-  
-  const handleDeny = () => {
-    onDeny(event.id, feedback);
-  };
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="destructive" size="sm">
-          <XCircle className="mr-2 h-4 w-4" />
-          Deny
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Deny Event: {event.title}</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="feedback">Feedback for Denial</Label>
-            <Textarea
-              id="feedback"
-              placeholder="Provide a reason for denying this event..."
-              value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <DialogClose asChild>
-            <Button variant="destructive" onClick={handleDeny} disabled={!feedback}>
-              Confirm Denial
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-
-function EventReviewCard({ event, onApprove, onDeny }: { event: Event; onApprove: (eventId: string) => void; onDeny: (eventId: string, feedback: string) => void; }) {
+function EventReviewCard({ event }: { event: Event; }) {
     return (
-        <Card className="flex flex-col overflow-hidden md:flex-row">
-            <div className="relative h-48 w-full flex-shrink-0 md:h-auto md:w-48">
-            <Image
-                src={event.imageUrl}
-                alt={event.title}
-                fill
-                className="object-cover"
-                data-ai-hint={event.imageHint}
-            />
-            </div>
-            <div className="flex flex-1 flex-col justify-between p-4">
-                <div className="flex-1">
-                    <div className="flex justify-between items-start">
-                        {statusBadges[event.status]}
-                         <p className="text-xs text-muted-foreground">
-                            Submitted by {event.organizer.name}
+        <Link href={`/events/${event.id}?review=true`} className="group block">
+            <Card className="flex flex-col overflow-hidden transition-shadow duration-300 group-hover:shadow-lg md:flex-row">
+                <div className="relative h-48 w-full flex-shrink-0 md:h-auto md:w-48">
+                <Image
+                    src={event.imageUrl}
+                    alt={event.title}
+                    fill
+                    className="object-cover"
+                    data-ai-hint={event.imageHint}
+                />
+                </div>
+                <div className="flex flex-1 flex-col justify-between p-4">
+                    <div className="flex-1">
+                        <div className="flex justify-between items-start">
+                            {statusBadges[event.status]}
+                            <p className="text-xs text-muted-foreground">
+                                Submitted by {event.organizer.name}
+                            </p>
+                        </div>
+                        <h3 className="text-xl font-bold font-headline mt-2 group-hover:text-primary transition-colors">
+                            {event.title}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                            {event.date && `${format(new Date(event.date), 'EEE, MMM d, yyyy')} • ${event.location}`}
+                        </p>
+                        <p className="text-sm mt-2 line-clamp-3">
+                            {event.description}
                         </p>
                     </div>
-                    <h3 className="text-xl font-bold font-headline mt-2">
-                        {event.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                        {event.date && `${format(new Date(event.date), 'EEE, MMM d, yyyy')} • ${event.location}`}
-                    </p>
-                    <p className="text-sm mt-2 line-clamp-3">
-                        {event.description}
-                    </p>
                 </div>
-                <Separator className="my-3" />
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                    {event.status === 'pending' && (
-                        <>
-                            <Button size="sm" onClick={() => onApprove(event.id)}>
-                               <CheckCircle className="mr-2 h-4 w-4" />
-                               Approve
-                            </Button>
-                            <DenyEventDialog event={event} onDeny={onDeny} />
-                        </>
-                    )}
-                     {event.status === 'published' && <p className="text-sm text-green-600 font-medium">Approved</p>}
-                     {event.status === 'denied' && <p className="text-sm text-red-600 font-medium">Denied</p>}
-                </div>
-            </div>
-        </Card>
+            </Card>
+        </Link>
     );
 }
 
 export default function AdminPage() {
-    const { toast } = useToast();
     const firestore = useFirestore();
     const { user: currentUser, isUserLoading } = useUser();
     
@@ -153,7 +80,7 @@ export default function AdminPage() {
 
 
     const pendingEventsQuery = useMemoFirebase(() => {
-        // Only fetch if user is an admin
+        // Only fetch if user is an admin or moderator
         if (!firestore || !currentUserProfile?.role) return null;
         if(currentUserProfile.role !== 'admin' && currentUserProfile.role !== 'moderator') return null;
         return query(collection(firestore, 'events'), where('status', '==', 'pending'));
@@ -169,48 +96,6 @@ export default function AdminPage() {
             return timeA - timeB;
         });
     }, [events]);
-
-    const handleApprove = (eventId: string) => {
-        const eventToUpdate = events?.find(e => e.id === eventId);
-        if (eventToUpdate && firestore) {
-            const eventDocRef = doc(firestore, 'events', eventId);
-            const updateData = { status: 'published' };
-            
-            updateDoc(eventDocRef, updateData)
-                .then(() => {
-                    toast({ title: "Event Approved", description: `"${eventToUpdate.title}" has been published.` });
-                })
-                .catch((serverError) => {
-                    const permissionError = new FirestorePermissionError({
-                        path: eventDocRef.path,
-                        operation: 'update',
-                        requestResourceData: updateData,
-                    });
-                    errorEmitter.emit('permission-error', permissionError);
-                });
-        }
-    };
-
-    const handleDeny = (eventId: string, feedback: string) => {
-        const eventToUpdate = events?.find(e => e.id === eventId);
-        if (eventToUpdate && firestore) {
-            const eventDocRef = doc(firestore, 'events', eventId);
-            const updateData = { status: 'denied', feedback };
-
-            updateDoc(eventDocRef, updateData)
-                 .then(() => {
-                    toast({ variant: "destructive", title: "Event Denied", description: `"${eventToUpdate.title}" has been denied.` });
-                })
-                .catch((serverError) => {
-                    const permissionError = new FirestorePermissionError({
-                        path: eventDocRef.path,
-                        operation: 'update',
-                        requestResourceData: updateData,
-                    });
-                    errorEmitter.emit('permission-error', permissionError);
-                });
-        }
-    };
 
     const isCheckingPermissions = isUserLoading || isProfileLoading;
     const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'moderator';
@@ -242,11 +127,11 @@ export default function AdminPage() {
                             <p>You must be an administrator to access this page.</p>
                             {currentUser ? (
                                 <Button asChild className="mt-4">
-                                    <a href="/user-dashboard-New">Go to User-dashboard</a>
+                                    <a href="/user-dashboard">Go to User-dashboard</a>
                                 </Button>
                             ) : (
                                 <Button asChild className="mt-4">
-                                    <a href="/login-New">Go to Login</a>
+                                    <a href="/login">Go to Login</a>
                                 </Button>
                             )}
                         </CardContent>
@@ -269,7 +154,7 @@ export default function AdminPage() {
                         Admin Review Panel
                     </CardTitle>
                      <CardDescription>
-                        Review and approve user-submitted events that are pending review.
+                        Review and approve user-submitted events that are pending review. Click on a card to view details.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -284,7 +169,7 @@ export default function AdminPage() {
                      ) : sortedEvents.length > 0 ? (
                         <div className="space-y-6">
                         {sortedEvents.map((event) => (
-                          <EventReviewCard key={event.id} event={event} onApprove={handleApprove} onDeny={handleDeny} />
+                          <EventReviewCard key={event.id} event={event} />
                         ))}
                         </div>
                     ) : (

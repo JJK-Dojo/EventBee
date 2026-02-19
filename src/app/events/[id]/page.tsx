@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { format } from 'date-fns';
@@ -14,10 +14,12 @@ import {
   MessageSquare,
   Edit,
   Mail,
+  CheckCircle,
+  XCircle,
   AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Header from '@/components/header';
 import {
   Dialog,
@@ -26,10 +28,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
+  DialogClose,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { Event } from '@/lib/types';
+import type { Event, UserProfile } from '@/lib/types';
 import {
   useDoc,
   useFirestore,
@@ -43,37 +47,140 @@ import {
   collection,
   addDoc,
   serverTimestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+
+function DenyEventDialog({ eventTitle, onDeny }: { eventTitle: string; onDeny: (feedback: string) => void }) {
+  const [feedback, setFeedback] = useState('');
+  
+  const handleDeny = () => {
+    onDeny(feedback);
+  };
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="destructive" size="lg" className="w-full">
+          <XCircle className="mr-2 h-5 w-5" />
+          Deny
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Deny Event: {eventTitle}</DialogTitle>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label htmlFor="feedback">Feedback for Denial</Label>
+            <Textarea
+              id="feedback"
+              placeholder="Provide a reason for denying this event..."
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="ghost">Cancel</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={handleDeny} disabled={!feedback}>
+              Confirm Denial
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 export default function EventDetailPage() {
   const params = useParams();
   const id = params.id as string;
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const { user } = useUser();
+  const { user: currentUser, isUserLoading } = useUser();
 
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [recipient, setRecipient] = useState('');
-
   const [isEmailShareDialogOpen, setIsEmailShareDialogOpen] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
+  
+  const isReviewMode = searchParams.get('review') === 'true';
 
   const eventDocRef = useMemoFirebase(() => {
     if (!firestore || !id) return null;
     return doc(firestore, 'events', id);
   }, [firestore, id]);
 
-  const { data: event, isLoading } = useDoc<Event>(eventDocRef);
+  const { data: event, isLoading: isEventLoading } = useDoc<Event>(eventDocRef);
 
-  const isOwner = user && event && user.uid === event.organizer.id;
+  const currentUserProfileRef = useMemoFirebase(() => {
+      if (!firestore || !currentUser) return null;
+      return doc(firestore, 'users', currentUser.uid);
+  }, [firestore, currentUser]);
+  const { data: currentUserProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(currentUserProfileRef);
+
+  const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'moderator';
+  const showReviewActions = isReviewMode && isPrivilegedUser && event?.status === 'pending';
+
+  const isOwner = currentUser && event && currentUser.uid === event.organizer.id;
 
   useEffect(() => {
-    if (isEmailShareDialogOpen && user?.email) {
-      setRecipientEmail(user.email);
+    if (isEmailShareDialogOpen && currentUser?.email) {
+      setRecipientEmail(currentUser.email);
     }
-  }, [user, isEmailShareDialogOpen]);
+  }, [currentUser, isEmailShareDialogOpen]);
+
+  const handleApprove = () => {
+    if (!event || !firestore) return;
+
+    const eventDocRef = doc(firestore, 'events', event.id);
+    const updateData = { status: 'published' };
+
+    updateDoc(eventDocRef, updateData)
+      .then(() => {
+          toast({ title: "Event Approved", description: `"${event.title}" has been published.` });
+          router.push('/admin');
+      })
+      .catch((serverError) => {
+          const permissionError = new FirestorePermissionError({
+              path: eventDocRef.path,
+              operation: 'update',
+              requestResourceData: updateData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+      });
+  };
+
+  const handleDeny = (feedback: string) => {
+      if (!event || !firestore) return;
+
+      const eventDocRef = doc(firestore, 'events', event.id);
+      const updateData = { status: 'denied', feedback };
+
+      updateDoc(eventDocRef, updateData)
+          .then(() => {
+              toast({ variant: "destructive", title: "Event Denied", description: `"${event.title}" has been denied.` });
+              router.push('/admin');
+          })
+          .catch((serverError) => {
+              const permissionError = new FirestorePermissionError({
+                  path: eventDocRef.path,
+                  operation: 'update',
+                  requestResourceData: updateData,
+              });
+              errorEmitter.emit('permission-error', permissionError);
+          });
+  };
+
 
   const handleShareClick = () => {
     if (!event) return;
@@ -82,7 +189,7 @@ export default function EventDetailPage() {
   };
 
   const handleConfirmEmailShare = () => {
-    if (!event || !user || !user.email || !firestore || !recipientEmail) {
+    if (!event || !currentUser || !currentUser.email || !firestore || !recipientEmail) {
       toast({
         variant: 'destructive',
         title: 'Missing Information',
@@ -92,15 +199,15 @@ export default function EventDetailPage() {
       return;
     }
 
-    const sentEmailsRef = collection(firestore, 'users', user.uid, 'sentEmails');
+    const sentEmailsRef = collection(firestore, 'users', currentUser.uid, 'sentEmails');
 
     const newEmailPayload = {
       eventId: event.id,
       eventTitle: event.title,
       recipientEmail: recipientEmail,
       sentAt: serverTimestamp(),
-      senderId: user.uid,
-      senderEmail: user.email,
+      senderId: currentUser.uid,
+      senderEmail: currentUser.email,
     };
 
     addDoc(sentEmailsRef, newEmailPayload)
@@ -168,7 +275,7 @@ View more details here: ${window.location.href}
     setRecipient('');
   };
 
-  if (isLoading) {
+  if (isEventLoading || isUserLoading || isProfileLoading) {
     return (
       <div className="flex min-h-screen w-full flex-col bg-background">
         <Header />
@@ -283,7 +390,21 @@ View more details here: ${window.location.href}
                 </CardContent>
               </Card>
 
-              {event.status === 'published' ? (
+              {showReviewActions ? (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Admin Actions</CardTitle>
+                        <CardDescription>This event is pending your review.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-2 gap-4">
+                        <Button size="lg" className="w-full" onClick={handleApprove}>
+                            <CheckCircle className="mr-2 h-5 w-5" />
+                            Approve
+                        </Button>
+                        <DenyEventDialog eventTitle={event.title} onDeny={handleDeny} />
+                    </CardContent>
+                </Card>
+              ) : event.status === 'published' ? (
                 <div className="grid grid-cols-1 gap-2">
                   <Button
                     size="lg"
@@ -304,7 +425,7 @@ View more details here: ${window.location.href}
                     Share on WhatsApp
                   </Button>
                 </div>
-              ) : (
+              ) : event.status === 'pending' ? (
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertTitle>Sharing is Pending Approval</AlertTitle>
@@ -312,7 +433,7 @@ View more details here: ${window.location.href}
                     This event is live and visible, but sharing features will be enabled once an admin approves it.
                   </AlertDescription>
                 </Alert>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

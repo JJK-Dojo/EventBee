@@ -1,18 +1,6 @@
-'use client';
+// This page has been removed to prevent a redirect loop. 
+// All links should point to /user-dashboard instead.
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { LoaderCircle } from 'lucide-react';
-
-export default function DashboardRedirectPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace('/user-dashboard');
-  }, [router]);
-  
-  return (
-    <div className="flex h-screen items-center justify-center">
-      <LoaderCircle className="h-12 w-12 animate-spin text-primary" />
-    </div>
-  );
+export default function DeprecatedDashboardPage() {
+  return null;
 }

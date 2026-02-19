@@ -319,19 +319,19 @@ export default function UsersPage() {
                                     <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
-                                    <DropdownMenuItem onClick={() => handleOpenEditRoleDialog(user)}>
+                                    <DropdownMenuItem onSelect={() => handleOpenEditRoleDialog(user)}>
                                         <Edit className="mr-2 h-4 w-4" /> Edit Role
                                     </DropdownMenuItem>
                                     {user.status === 'inactive' ? (
-                                        <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsReactivateAlertOpen(true); }}>
+                                        <DropdownMenuItem onSelect={() => { setSelectedUser(user); setIsReactivateAlertOpen(true); }}>
                                             <UserCheck className="mr-2 h-4 w-4" /> Reactivate
                                         </DropdownMenuItem>
                                     ) : (
-                                        <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDeactivateAlertOpen(true); }}>
+                                        <DropdownMenuItem onSelect={() => { setSelectedUser(user); setIsDeactivateAlertOpen(true); }}>
                                             <UserX className="mr-2 h-4 w-4" /> Deactivate
                                         </DropdownMenuItem>
                                     )}
-                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={() => { setSelectedUser(user); setIsDeleteAlertOpen(true); }}>
+                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => { setSelectedUser(user); setIsDeleteAlertOpen(true); }}>
                                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>

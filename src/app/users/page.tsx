@@ -87,6 +87,7 @@ export default function UsersPage() {
   const [activeDialog, setActiveDialog] = useState<DialogType>(null);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -180,7 +181,7 @@ export default function UsersPage() {
 
   const handleSaveChanges = async () => {
     if (!selectedUser || !firestore) return;
-
+    setIsSubmitting(true);
     const userDocRef = doc(firestore, 'users', selectedUser.uid);
     const updateData = { role: selectedRole };
     
@@ -198,6 +199,7 @@ export default function UsersPage() {
         });
         errorEmitter.emit('permission-error', permissionError);
     } finally {
+        setIsSubmitting(false);
         handleCloseDialogs();
     }
   };
@@ -207,7 +209,7 @@ export default function UsersPage() {
       toast({ variant: 'destructive', title: 'Error', description: 'Please select a role.' });
       return;
     }
-
+    setIsSubmitting(true);
     const batch = writeBatch(firestore);
     selectedUids.forEach(uid => {
         const userDocRef = doc(firestore, 'users', uid);
@@ -228,6 +230,7 @@ export default function UsersPage() {
         });
         errorEmitter.emit('permission-error', permissionError);
     } finally {
+        setIsSubmitting(false);
         setSelectedUids([]);
         setIsBulkRoleDialogOpen(false);
         setBulkRole('');
@@ -236,7 +239,7 @@ export default function UsersPage() {
 
   const handleBulkStatusUpdate = async (status: 'active' | 'inactive' | 'deleted') => {
     if (selectedUids.length === 0 || !firestore) return;
-    
+    setIsSubmitting(true);
     const actionVerb = {
         active: 'Reactivated',
         inactive: 'Deactivated',
@@ -263,6 +266,7 @@ export default function UsersPage() {
         });
         errorEmitter.emit('permission-error', permissionError);
     } finally {
+        setIsSubmitting(false);
         setSelectedUids([]);
         setIsBulkDeactivateDialogOpen(false);
         setIsBulkReactivateDialogOpen(false);
@@ -272,6 +276,7 @@ export default function UsersPage() {
 
   const handleUpdateStatus = async (status: 'active' | 'inactive' | 'deleted') => {
     if (!selectedUser || !firestore) return;
+    setIsSubmitting(true);
     const userDocRef = doc(firestore, 'users', selectedUser.uid);
     const updateData = { status: status };
 
@@ -294,6 +299,7 @@ export default function UsersPage() {
         });
         errorEmitter.emit('permission-error', permissionError);
     } finally {
+        setIsSubmitting(false);
         handleCloseDialogs();
     }
 };
@@ -539,8 +545,11 @@ export default function UsersPage() {
                     />
                 </div>
                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => setIsBulkRoleDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleBulkRoleUpdate}>Apply to All</Button>
+                    <Button variant="ghost" onClick={() => setIsBulkRoleDialogOpen(false)} disabled={isSubmitting}>Cancel</Button>
+                    <Button onClick={handleBulkRoleUpdate} disabled={isSubmitting}>
+                        {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                        Apply to All
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -554,8 +563,11 @@ export default function UsersPage() {
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleBulkStatusUpdate('inactive')}>Deactivate</AlertDialogAction>
+                    <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleBulkStatusUpdate('inactive')} disabled={isSubmitting}>
+                        {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                        Deactivate
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
@@ -569,8 +581,11 @@ export default function UsersPage() {
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleBulkStatusUpdate('active')}>Reactivate</AlertDialogAction>
+                    <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleBulkStatusUpdate('active')} disabled={isSubmitting}>
+                        {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                        Reactivate
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
@@ -584,8 +599,9 @@ export default function UsersPage() {
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleBulkStatusUpdate('deleted')}>
+                    <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleBulkStatusUpdate('deleted')} disabled={isSubmitting}>
+                        {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                         Delete Users
                     </AlertDialogAction>
                 </AlertDialogFooter>
@@ -612,9 +628,12 @@ export default function UsersPage() {
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
+              <Button variant="ghost" disabled={isSubmitting}>Cancel</Button>
             </DialogClose>
-            <Button onClick={handleSaveChanges}>Save Changes</Button>
+            <Button onClick={handleSaveChanges} disabled={isSubmitting}>
+                {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -628,8 +647,11 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={handleCloseDialogs}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => handleUpdateStatus('inactive')}>Deactivate</AlertDialogAction>
+                <AlertDialogCancel onClick={handleCloseDialogs} disabled={isSubmitting}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleUpdateStatus('inactive')} disabled={isSubmitting}>
+                    {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                    Deactivate
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -643,8 +665,11 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={handleCloseDialogs}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => handleUpdateStatus('active')}>Reactivate</AlertDialogAction>
+                <AlertDialogCancel onClick={handleCloseDialogs} disabled={isSubmitting}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleUpdateStatus('active')} disabled={isSubmitting}>
+                    {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
+                    Reactivate
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -658,8 +683,9 @@ export default function UsersPage() {
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={handleCloseDialogs}>Cancel</AlertDialogCancel>
-                <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleUpdateStatus('deleted')}>
+                <AlertDialogCancel onClick={handleCloseDialogs} disabled={isSubmitting}>Cancel</AlertDialogCancel>
+                <AlertDialogAction className="bg-destructive hover:bg-destructive/90 text-destructive-foreground" onClick={() => handleUpdateStatus('deleted')} disabled={isSubmitting}>
+                    {isSubmitting && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
                     Delete User
                 </AlertDialogAction>
             </AlertDialogFooter>

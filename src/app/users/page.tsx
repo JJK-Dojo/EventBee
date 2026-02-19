@@ -176,31 +176,31 @@ export default function UsersPage() {
     setSelectedUser(null);
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     if (!selectedUser || !firestore) return;
 
     const userDocRef = doc(firestore, 'users', selectedUser.uid);
     const updateData = { role: selectedRole };
-
-    updateDoc(userDocRef, updateData)
-      .then(() => {
+    
+    try {
+        await updateDoc(userDocRef, updateData);
         toast({
-          title: 'Success!',
-          description: `${selectedUser.displayName}'s role has been updated to ${selectedRole}.`,
+            title: 'Success!',
+            description: `${selectedUser.displayName}'s role has been updated to ${selectedRole}.`,
         });
-      })
-      .catch((serverError) => {
+    } catch (serverError) {
         const permissionError = new FirestorePermissionError({
             path: userDocRef.path,
             operation: 'update',
             requestResourceData: updateData,
         });
         errorEmitter.emit('permission-error', permissionError);
-      });
-    handleCloseDialogs();
+    } finally {
+        handleCloseDialogs();
+    }
   };
   
-  const handleBulkUpdate = () => {
+  const handleBulkUpdate = async () => {
     if (!bulkRole) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please select a role.' });
       return;
@@ -211,27 +211,27 @@ export default function UsersPage() {
       return updateDoc(userDocRef, { role: bulkRole });
     });
 
-    Promise.all(promises)
-      .then(() => {
+    try {
+        await Promise.all(promises);
         toast({
-          title: 'Bulk Update Successful',
-          description: `${selectedUids.length} users have been updated.`,
+            title: 'Bulk Update Successful',
+            description: `${selectedUids.length} users have been updated.`,
         });
-        setSelectedUids([]);
-        setIsBulkDialogOpen(false);
-        setBulkRole('');
-      })
-      .catch((err) => {
+    } catch (err) {
         const permissionError = new FirestorePermissionError({
             path: 'users/{userId}',
             operation: 'update',
             requestResourceData: { role: bulkRole },
         });
         errorEmitter.emit('permission-error', permissionError);
-      });
+    } finally {
+        setSelectedUids([]);
+        setIsBulkDialogOpen(false);
+        setBulkRole('');
+    }
   };
 
-  const handleUpdateStatus = (status: 'active' | 'inactive' | 'deleted') => {
+  const handleUpdateStatus = async (status: 'active' | 'inactive' | 'deleted') => {
     if (!selectedUser || !firestore) return;
     const userDocRef = doc(firestore, 'users', selectedUser.uid);
     const updateData = { status: status };
@@ -241,23 +241,22 @@ export default function UsersPage() {
     if (status === 'inactive') actionVerb = 'Deactivated';
     if (status === 'active') actionVerb = 'Reactivated';
 
-    updateDoc(userDocRef, updateData)
-      .then(() => {
+    try {
+        await updateDoc(userDocRef, updateData);
         toast({
-          title: `User ${actionVerb}`,
-          description: `${selectedUser.displayName} has been successfully ${actionVerb.toLowerCase()}.`,
+            title: `User ${actionVerb}`,
+            description: `${selectedUser.displayName} has been successfully ${actionVerb.toLowerCase()}.`,
         });
-      })
-      .catch((serverError) => {
+    } catch (serverError) {
         const permissionError = new FirestorePermissionError({
             path: userDocRef.path,
             operation: 'update',
             requestResourceData: updateData,
         });
         errorEmitter.emit('permission-error', permissionError);
-      });
-    
-    handleCloseDialogs();
+    } finally {
+        handleCloseDialogs();
+    }
 };
 
 

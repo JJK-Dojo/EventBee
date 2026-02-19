@@ -40,7 +40,7 @@ export const allAppPages = [
     fields: ['Title', 'Description', 'Date & Time', 'Location (Country, State, District, Pincode)', 'Category', 'Tags', 'Image Upload', 'Optional Links (Social Media)']
   },
   { 
-    href: '/user-dashboard', 
+    href: '/user-dashboard-New', 
     title: 'User Dashboard', 
     description: 'A landing page for authenticated users.',
     fields: ['User Avatar & Name', 'List of Recent Posts', 'Event Status', 'Post Date']

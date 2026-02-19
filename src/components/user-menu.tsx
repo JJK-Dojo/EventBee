@@ -89,7 +89,7 @@ export function UserMenu({ user }: { user: User | null }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-            <Link href="/user-dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />User-dashboard</Link>
+            <Link href="/user-dashboard-New"><LayoutDashboard className="mr-2 h-4 w-4" />User-dashboard</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
              <Link href="/profile"><UserIcon className="mr-2 h-4 w-4" />Profile</Link>

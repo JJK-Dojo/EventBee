@@ -180,7 +180,7 @@ export default function UserDetailsPage() {
             <CardContent>
               <p>You must be a Moderator to view this page.</p>
               <Button asChild className="mt-4">
-                <a href="/user-dashboard">Go to User-dashboard</a>
+                <a href="/user-dashboard-New">Go to User-dashboard</a>
               </Button>
             </CardContent>
           </Card>

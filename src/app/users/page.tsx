@@ -330,7 +330,7 @@ export default function UsersPage() {
             <CardContent>
               <p>You do not have permission to view this page.</p>
               <Button asChild className="mt-4">
-                <a href="/user-dashboard">Go to User-dashboard</a>
+                <a href="/user-dashboard-New">Go to User-dashboard</a>
               </Button>
             </CardContent>
           </Card>

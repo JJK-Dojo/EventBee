@@ -42,7 +42,7 @@ export default function SignupPage() {
 
    useEffect(() => {
         if (!isUserLoading && user) {
-            router.push('/user-dashboard');
+            router.push('/user-dashboard-New');
         }
     }, [user, isUserLoading, router]);
 
@@ -70,7 +70,7 @@ export default function SignupPage() {
 
     if (success) {
         toast({ title: 'Account Created!', description: 'You have successfully signed up with Google.' });
-        router.push('/user-dashboard');
+        router.push('/user-dashboard-New');
     } else if (googleError) {
         toast({ 
             variant: 'destructive', 

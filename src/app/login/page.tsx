@@ -37,7 +37,7 @@ export default function LoginPage() {
 
     useEffect(() => {
         if (!isUserLoading && user) {
-            router.replace('/user-dashboard');
+            router.replace('/user-dashboard-New');
         }
     }, [user, isUserLoading, router]);
 
@@ -48,7 +48,7 @@ export default function LoginPage() {
 
         if (success) {
             toast({ title: 'Logged In!', description: 'You have successfully signed in.' });
-            router.push('/user-dashboard');
+            router.push('/user-dashboard-New');
         } else if (signInError) {
              toast({ variant: 'destructive', title: 'Login Failed', description: signInError });
         }
@@ -61,7 +61,7 @@ export default function LoginPage() {
 
       if (success) {
           toast({ title: 'Logged In!', description: 'You have successfully signed in with Google.' });
-          router.push('/user-dashboard');
+          router.push('/user-dashboard-New');
       } else if (googleError) {
           toast({ 
               variant: 'destructive', 

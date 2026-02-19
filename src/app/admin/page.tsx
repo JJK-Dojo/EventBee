@@ -154,7 +154,8 @@ export default function AdminPage() {
 
     const pendingEventsQuery = useMemoFirebase(() => {
         // Only fetch if user is an admin
-        if (!firestore || currentUserProfile?.role !== 'admin') return null;
+        if (!firestore || !currentUserProfile?.role) return null;
+        if(currentUserProfile.role !== 'admin' && currentUserProfile.role !== 'moderator') return null;
         return query(collection(firestore, 'events'), where('status', '==', 'pending'));
     }, [firestore, currentUserProfile]);
 
@@ -212,7 +213,7 @@ export default function AdminPage() {
     };
 
     const isCheckingPermissions = isUserLoading || isProfileLoading;
-    const isAdmin = currentUserProfile?.role === 'admin';
+    const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'moderator';
 
     if (isCheckingPermissions) {
         return (
@@ -225,7 +226,7 @@ export default function AdminPage() {
         );
     }
 
-    if (!isAdmin) {
+    if (!isPrivilegedUser) {
         return (
             <div className="flex min-h-screen w-full flex-col bg-background">
                 <Header />
@@ -241,11 +242,11 @@ export default function AdminPage() {
                             <p>You must be an administrator to access this page.</p>
                             {currentUser ? (
                                 <Button asChild className="mt-4">
-                                    <a href="/user-dashboard">Go to User-dashboard</a>
+                                    <a href="/user-dashboard-New">Go to User-dashboard</a>
                                 </Button>
                             ) : (
                                 <Button asChild className="mt-4">
-                                    <a href="/">Go to User-login</a>
+                                    <a href="/login">Go to Login</a>
                                 </Button>
                             )}
                         </CardContent>

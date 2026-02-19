@@ -17,7 +17,7 @@ const extractDetailsPrompt = ai.definePrompt({
     name: 'extractDetailsPrompt',
     model: 'gemini-pro-vision',
     input: { schema: ExtractDetailsInputSchema },
-    // REMOVED: output schema to prevent forcing a mimeType.
+    output: { schema: ExtractDetailsOutputSchema },
     prompt: `You are an expert event assistant. Your task is to analyze the provided image of an event poster or flyer and extract its key details.
 
     Return ONLY a valid JSON object that conforms to the specified schema.
@@ -41,25 +41,14 @@ const extractEventDetailsFlow = ai.defineFlow(
     },
     async (flowInput) => {
       try {
-        const response = await extractDetailsPrompt(flowInput);
-        const responseText = response.text;
+        const { output } = await extractDetailsPrompt(flowInput);
 
-        if (!responseText) {
-          throw new Error("The AI model returned an empty response.");
-        }
-
-        // Models can sometimes wrap the JSON in markdown, so we strip it.
-        const jsonText = responseText.replace(/^```json\s*/, '').replace(/\s*```$/, '').trim();
-        
-        const parsedJson = JSON.parse(jsonText);
-
-        // If the model returns an empty object, treat it as a failure.
-        if (!parsedJson || Object.keys(parsedJson).length === 0) {
+        if (!output || Object.keys(output).length === 0) {
           throw new Error("Could not extract any structured details. The image may be unclear or lack event information.");
         }
 
-        // Validate the data against our schema before returning
-        return ExtractDetailsOutputSchema.parse(parsedJson);
+        // The output is already parsed and validated by Genkit because of the `output.schema`.
+        return output;
 
       } catch (e: any) {
           console.error("Error during Genkit flow execution:", e);

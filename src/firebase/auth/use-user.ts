@@ -1,23 +1,3 @@
-
-'use client';
-import { useState, useEffect } from 'react';
-import type { User } from 'firebase/auth';
-import { onAuthStateChanged } from 'firebase/auth';
-import { useAuth } from '../provider';
-
-export function useUser() {
-  const auth = useAuth();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [auth]);
-
-  return { user, isLoading };
-}
+// This file is deprecated and has been emptied to prevent conflicting auth hooks.
+// The correct, context-aware useUser hook is exported from src/firebase/provider.tsx
+// and available through the main firebase barrel file.

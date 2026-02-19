@@ -29,7 +29,8 @@ export * from './firebase/client-provider';
 export * from './firebase/firestore/use-collection';
 export * from './firebase/firestore/use-doc';
 export * from './firebase/firestore/use-user-events';
-export * from './firebase/auth/use-user';
+// The standalone useUser hook is deprecated. The correct one is exported from provider.
+// export * from './firebase/auth/use-user';
 export * from './firebase/auth/hooks';
 export * from './firebase/errors';
 export * from './firebase/error-emitter';

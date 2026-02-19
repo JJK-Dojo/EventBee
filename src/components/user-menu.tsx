@@ -32,7 +32,7 @@ export function UserMenu({ user }: { user: User | null }) {
   const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
 
   const isAdmin = userProfile?.role === 'admin';
-  const isOwner = userProfile?.role === 'owner';
+  const isModerator = userProfile?.role === 'moderator';
 
 
   if (error) {
@@ -47,9 +47,9 @@ export function UserMenu({ user }: { user: User | null }) {
   if (!user) {
     return (
         <div className="flex items-center gap-2">
-            <Link href="/" passHref>
+            <Link href="/login" passHref>
                 <Button variant="outline">
-                    User-login
+                    Login
                 </Button>
             </Link>
             <Link href="/signup" passHref>
@@ -78,7 +78,7 @@ export function UserMenu({ user }: { user: User | null }) {
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">
               {user.displayName ?? 'User'}
-              {(isAdmin || isOwner) && userProfile?.role && (
+              {(isAdmin || isModerator) && userProfile?.role && (
                 <span className="ml-2 text-xs font-normal capitalize text-muted-foreground">({userProfile.role})</span>
               )}
             </p>
@@ -108,7 +108,7 @@ export function UserMenu({ user }: { user: User | null }) {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
          <DropdownMenuLabel>Admin & Dev</DropdownMenuLabel>
-        {(isAdmin || isOwner) && (
+        {(isAdmin || isModerator) && (
           <>
             <DropdownMenuItem asChild>
                 <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Admin Panel</Link>
@@ -118,9 +118,9 @@ export function UserMenu({ user }: { user: User | null }) {
             </DropdownMenuItem>
           </>
         )}
-        {isOwner && (
+        {isModerator && (
             <DropdownMenuItem asChild>
-              <Link href="/user-details"><UserCog className="mr-2 h-4 w-4" />Owner Controls</Link>
+              <Link href="/user-details"><UserCog className="mr-2 h-4 w-4" />Moderator Controls</Link>
             </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>

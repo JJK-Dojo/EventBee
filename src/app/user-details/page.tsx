@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState } from 'react';
@@ -55,7 +56,7 @@ const roleOptions = [
   { value: 'tester', label: 'Tester' },
   { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
-  { value: 'owner', label: 'Owner' },
+  { value: 'moderator', label: 'Moderator' },
 ];
 
 const roleBadges: Record<string, React.ReactNode> = {
@@ -63,7 +64,7 @@ const roleBadges: Record<string, React.ReactNode> = {
   tester: <Badge variant="outline" className="border-purple-500 text-purple-500">Tester</Badge>,
   user: <Badge variant="secondary">User</Badge>,
   admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
-  owner: <Badge variant="destructive">Owner</Badge>,
+  moderator: <Badge variant="destructive">Moderator</Badge>,
   '': <Badge variant="secondary">User</Badge>,
 };
 
@@ -77,20 +78,20 @@ export default function UserDetailsPage() {
   const firestore = useFirestore();
   const { user: currentUser, isUserLoading } = useUser();
 
-  // Fetch current user's profile to check for 'owner' role
+  // Fetch current user's profile to check for 'moderator' role
   const currentUserProfileRef = useMemoFirebase(() => {
     if (!firestore || !currentUser) return null;
     return doc(firestore, 'users', currentUser.uid);
   }, [firestore, currentUser]);
   const { data: currentUserProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(currentUserProfileRef);
 
-  const isOwner = currentUserProfile?.role === 'owner';
+  const isModerator = currentUserProfile?.role === 'moderator';
 
-  // Fetch all users if current user is owner
+  // Fetch all users if current user is moderator
   const usersCollectionRef = useMemoFirebase(() => {
-    if (!firestore || !isOwner) return null;
+    if (!firestore || !isModerator) return null;
     return collection(firestore, 'users');
-  }, [firestore, isOwner]);
+  }, [firestore, isModerator]);
   const { data: users, isLoading: areUsersLoading, error: usersError } = useCollection<UserProfile>(usersCollectionRef);
 
   // Fetch global settings
@@ -101,7 +102,7 @@ export default function UserDetailsPage() {
   const { data: settings, isLoading: areSettingsLoading } = useDoc<GlobalSettings>(settingsDocRef);
 
   const handleRoleChange = (uid: string, newRole: string) => {
-    if (!firestore || !isOwner) return;
+    if (!firestore || !isModerator) return;
 
     const userDocRef = doc(firestore, 'users', uid);
     const updateData = { role: newRole };
@@ -124,7 +125,7 @@ export default function UserDetailsPage() {
   };
 
   const handleAccessRestrictionChange = (value: string) => {
-    if (!firestore || !isOwner) return;
+    if (!firestore || !isModerator) return;
     const restrictionsApplied = value === 'yes';
     const settingsRef = doc(firestore, 'settings', 'global');
     const settingData = { accessRestrictionsApplied };
@@ -165,7 +166,7 @@ export default function UserDetailsPage() {
     );
   }
 
-  if (!isOwner) {
+  if (!isModerator) {
     return (
       <div className="flex min-h-screen w-full flex-col bg-background">
         <Header />
@@ -178,7 +179,7 @@ export default function UserDetailsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p>You must be an Owner to view this page.</p>
+              <p>You must be a Moderator to view this page.</p>
               <Button asChild className="mt-4">
                 <a href="/user-dashboard">Go to User-dashboard</a>
               </Button>
@@ -214,7 +215,7 @@ export default function UserDetailsPage() {
                       items={accessRestrictionOptions}
                       value={settings?.accessRestrictionsApplied ? 'yes' : 'no'}
                       onValueChange={handleAccessRestrictionChange}
-                      disabled={!isOwner}
+                      disabled={!isModerator}
                     />
                   </div>
                 </div>
@@ -338,7 +339,7 @@ export default function UserDetailsPage() {
                               items={roleOptions}
                               value={user.role || 'user'}
                               onValueChange={(newRole) => handleRoleChange(user.uid, newRole)}
-                              disabled={!isOwner}
+                              disabled={!isModerator}
                             />
                           )}
                         </TableCell>

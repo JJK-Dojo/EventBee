@@ -77,15 +77,15 @@ export const allAppPages = [
   },
   { 
     href: '/', 
-    title: 'User-login Page', 
-    description: 'The root page, which serves as the application\'s main login screen.',
-    fields: ['Sign in with Google', 'Email/Password fields', 'Sign in Button', 'Sign up Link']
+    title: 'Home Page', 
+    description: 'The public landing page for the application, showing featured and upcoming events.',
+    fields: ['Featured Event Carousel', 'Event Lists', 'Links to Find/Create Events']
   },
   { 
     href: '/login', 
-    title: 'User-login (Legacy Redirect)', 
-    description: 'A redirect page for old /login links.',
-    fields: []
+    title: 'Login Page', 
+    description: 'Page for users to sign in to their account.',
+    fields: ['Sign in with Google', 'Email/Password fields', 'Sign in Button', 'Sign up Link']
   },
   {
     href: '/mailer',
@@ -151,12 +151,12 @@ export const allAppPages = [
     href: '/users', 
     title: 'User Management', 
     description: 'A page for admins to view and manage all users and their permissions.',
-    fields: ['User Avatar & Name', 'Email', 'Role (User, Admin, Owner)', 'Edit Permission Button']
+    fields: ['User Avatar & Name', 'Email', 'Role (User, Admin, Moderator)', 'Edit Permission Button']
   },
   { 
     href: '/user-details', 
-    title: 'User Details (Owner)', 
-    description: 'A page for the app owner to manage all users, roles, and global settings.',
+    title: 'User Details (Moderator)', 
+    description: 'A page for the app moderator to manage all users, roles, and global settings.',
     fields: ['User List', 'Role Assignment Dropdown', 'Global Access Restriction Toggle']
   },
 ];

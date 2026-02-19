@@ -15,18 +15,18 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
     
-    function isAppOwner() {
-      // Safely check for the owner role in the user's document.
+    function isModerator() {
+      // Safely check for the moderator role in the user's document.
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'owner';
+      return isSignedIn() && userDoc.data != null && userDoc.data.role == 'moderator';
     }
 
-    function isAdminOrOwner() {
+    function isAdminOrModerator() {
       // Read the user's document
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
       
-      // Safely check if the user has an admin or owner role in their document.
-      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'owner');
+      // Safely check if the user has an admin or moderator role in their document.
+      let hasAdminRole = userDoc.data != null && (userDoc.data.role == 'admin' || userDoc.data.role == 'moderator');
       
       // As a fallback, check against a hardcoded list of admin emails.
       // This prevents race conditions where the role isn't yet written to the document on first login.
@@ -62,18 +62,18 @@ service cloud.firestore {
       // Any authenticated user can create their own user document.
       allow create: if isOwner(userId);
 
-      // Users can read their own profile. Admins/Owners can read any profile.
-      allow get: if isOwner(userId) || isAdminOrOwner();
+      // Users can read their own profile. Admins/Moderators can read any profile.
+      allow get: if isOwner(userId) || isAdminOrModerator();
 
-      // Admins/Owners can list all users.
-      allow list: if isAdminOrOwner();
+      // Admins/Moderators can list all users.
+      allow list: if isAdminOrModerator();
 
-      // Admins/Owners can update any profile (for role/status changes).
+      // Admins/Moderators can update any profile (for role/status changes).
       // Users can update their own profile, but cannot change their own role or status.
-      allow update: if (isOwner(userId) && isImmutable('role') && isImmutable('status')) || isAdminOrOwner();
+      allow update: if (isOwner(userId) && isImmutable('role') && isImmutable('status')) || isAdminOrModerator();
 
-      // Only an owner should be able to delete a user.
-      allow delete: if isAppOwner();
+      // Only a moderator should be able to delete a user.
+      allow delete: if isModerator();
 
       // Rule for the 'sentEmails' subcollection.
       match /sentEmails/{emailId} {
@@ -95,11 +95,11 @@ service cloud.firestore {
     }
 
     match /settings/{settingId} {
-        allow read, write: if isAdminOrOwner();
+        allow read, write: if isAdminOrModerator();
     }
 
     match /testReports/{reportId} {
-      allow read, write, list: if isAdminOrOwner();
+      allow read, write, list: if isAdminOrModerator();
     }
   }
 }

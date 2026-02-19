@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -62,13 +63,13 @@ import { Input } from '@/components/ui/input';
 const roleOptions = [
   { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
-  { value: 'owner', label: 'Owner' },
+  { value: 'moderator', label: 'Moderator' },
 ];
 
 const roleBadges: Record<string, React.ReactNode> = {
   user: <Badge variant="secondary">User</Badge>,
   admin: <Badge variant="outline" className="border-blue-500 text-blue-500">Admin</Badge>,
-  owner: <Badge variant="destructive">Owner</Badge>,
+  moderator: <Badge variant="destructive">Moderator</Badge>,
 };
 
 const statusBadges: Record<string, React.ReactNode> = {
@@ -100,7 +101,7 @@ export default function UsersPage() {
   const { data: currentUserProfile, isLoading: isProfileLoading } =
     useDoc<UserProfile>(currentUserProfileRef);
 
-  const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'owner';
+  const isPrivilegedUser = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'moderator';
 
   const usersCollectionRef = useMemoFirebase(() => {
     if (!firestore || !isPrivilegedUser) return null;

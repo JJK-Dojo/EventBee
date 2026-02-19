@@ -109,7 +109,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
                         photoURL: firebaseUser.photoURL,
                     };
                     if (!userData.status) updateData.status = 'active'; // Set default status
-                    if (isAdminEmail && userData.role !== 'owner') updateData.role = 'admin';
+                    if (isAdminEmail && userData.role !== 'moderator') updateData.role = 'admin';
 
                     setDoc(userDocRef, updateData, { merge: true })
                         .catch(serverError => {

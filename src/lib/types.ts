@@ -38,7 +38,7 @@ export type UserProfile = {
   firstName?: string;
   lastName?: string;
   createdAt?: string | Date;
-  role?: 'owner' | 'admin' | 'user' | 'tester' | 'viewer';
+  role?: 'moderator' | 'admin' | 'user' | 'tester' | 'viewer';
   status?: 'active' | 'inactive' | 'deleted';
 };
 

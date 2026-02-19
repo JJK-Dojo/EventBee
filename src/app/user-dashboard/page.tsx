@@ -53,7 +53,7 @@ function EventListItem({ event }: { event: Event }) {
                                 )}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                {event.createdAt && `Posted ${format(new Date(event.createdAt), 'MMM d, h:mm a')}`}
+                                {event.createdAt && `${format(new Date(event.createdAt), 'MMM d, h:mm a')}`}
                             </p>
                         </div>
                          <Link href={`/events/${event.id}`}>
@@ -82,8 +82,6 @@ export default function UserDashboardPage() {
         }
     }, [isUserLoading, user, router]);
 
-    const isLoading = isUserLoading || areEventsLoading;
-
     const recentEvents = useMemo(() => {
         if (!userEvents) return [];
         return [...userEvents]
@@ -96,7 +94,7 @@ export default function UserDashboardPage() {
             .slice(0, 10);
     }, [userEvents]);
 
-    if (isLoading || !user) {
+    if (isUserLoading || !user) {
         return (
             <div className="flex min-h-screen w-full flex-col bg-background">
                 <Header />
@@ -145,7 +143,12 @@ export default function UserDashboardPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                     {recentEvents.length > 0 ? (
+                     {areEventsLoading ? (
+                        <div className="py-12 text-center rounded-lg border-2 border-dashed flex flex-col items-center justify-center">
+                            <LoaderCircle className="h-8 w-8 animate-spin text-primary mb-4" />
+                            <p className="text-lg font-semibold">Loading Your Events</p>
+                        </div>
+                     ) : recentEvents.length > 0 ? (
                         <div className="space-y-4">
                         {recentEvents.map((event) => (
                           <EventListItem key={event.id} event={event} />
